@@ -25,6 +25,11 @@ First public release.
   on the options page.
 - **Popup** with canvases detected on the page, last rip with thumbnails, rip
   and pick actions.
+- **Editor lighting through an HDR environment map**: a procedural studio with
+  soft boxes, image-based lighting (cosine-weighted irradiance plus two
+  prefiltered specular levels) replaces the three analytic lights; the key
+  soft box sits front-left so faces stay lit, and the scene backdrop is
+  untouched.
 - **Rip history** page: host, format, object/texture counts, thumbnails, open
   file, show in folder.
 - **Full settings surface** matching the upstream engine: preview before

@@ -443,7 +443,7 @@
 
   /* вьюпорт */
   .wr-view{position:relative;min-width:0;min-height:0;overflow:hidden;
-    background:linear-gradient(180deg,#222222 0%,#222222 18%,#36363d 82%,#33373f 100%)}
+    background:linear-gradient(180deg,#26262b 0%,#26262b 18%,#3d3d46 82%,#3a3f49 100%)}
   #wr-gl{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:grab}
   #wr-gl:active{cursor:grabbing}
   .wr-fallback{position:absolute;inset:0;display:grid;place-items:center;padding:0 44px;text-align:center;
@@ -541,23 +541,25 @@
     'uniform sampler2D uNorTex;uniform sampler2D uRoughTex;uniform sampler2D uMetalTex;' +
     'uniform float uUseNor;uniform float uUseRough;uniform float uUseMetal;uniform float uUseColors;' +
     'uniform vec3 uColor;uniform float uRough;uniform float uMetal;uniform float uAlpha;uniform vec3 uTint;' +
+    'uniform sampler2D uIrr;uniform sampler2D uSpecA;uniform sampler2D uSpecB;uniform float uIrrScale;uniform float uSpecScale;' +
+    'vec2 euv(vec3 d){return vec2(atan(d.z,d.x)*0.1591549+0.5,acos(clamp(d.y,-1.0,1.0))*0.3183099);}' +
     'void main(){' +
     'vec3 n=normalize(vN);if(length(vN)<0.001)n=vec3(0.0,0.0,1.0);if(dot(n,normalize(-vP))<0.0)n=-n;' +
     'if(uUseNor>0.5&&length(vT)>0.001){vec3 mn=texture2D(uNorTex,vUV).xyz*2.0-1.0;' +
     'vec3 bt=cross(n,vT);n=normalize(vT*mn.x+bt*mn.y+n*clamp(mn.z,0.2,1.0));}' +
-    'vec3 base=uClay>0.5?vec3(0.62,0.64,0.68):texture2D(uTex,vUV).rgb*uColor;' +
+    'vec3 base=uClay>0.5?vec3(0.70,0.72,0.76):texture2D(uTex,vUV).rgb*uColor;' +
     'base*=mix(vec3(1.0),vC,uUseColors);' +
     'vec3 v=normalize(-vP);' +
     'float rg=uRough;if(uUseRough>0.5)rg*=texture2D(uRoughTex,vUV).g;' +
     'float mt=uMetal;if(uUseMetal>0.5)mt*=texture2D(uMetalTex,vUV).b;' +
     'rg=clamp(rg,0.04,1.0);mt=clamp(mt,0.0,1.0);' +
-    'vec3 k1=normalize(vec3(0.55,0.75,0.62));vec3 k2=normalize(vec3(-0.6,0.35,-0.45));vec3 k3=normalize(vec3(0.1,-0.85,0.3));' +
-    'float d=max(dot(n,k1),0.0)*0.85+max(dot(n,k2),0.0)*0.30+max(dot(n,k3),0.0)*0.22;' +
-    'float amb=0.42+0.22*n.y;float rim=pow(1.0-max(dot(n,v),0.0),3.0)*0.40;' +
-    'vec3 col=(base*(amb+d)+rim*vec3(0.55,0.62,0.85))*(1.0-0.55*mt);' +
-    'vec3 h=normalize(k1+v);float sp=pow(max(dot(n,h),0.0),mix(120.0,8.0,rg))*mix(0.16,1.0,mt);' +
-    'col+=sp*mix(vec3(1.0),base,mt);col+=uTint;' +
-    'col=pow(col,vec3(0.92));' +
+    'vec3 irr=texture2D(uIrr,euv(n)).rgb*uIrrScale;' +
+    'vec3 r=reflect(-v,n);' +
+    'vec3 sp=mix(texture2D(uSpecA,euv(r)).rgb,texture2D(uSpecB,euv(r)).rgb,rg)*uSpecScale;' +
+    'vec3 f0=mix(vec3(0.045),base,mt);float fr=pow(1.0-max(dot(n,v),0.0),5.0);' +
+    'vec3 col=base*irr*(1.0-0.85*mt)+sp*(f0+(1.0-f0)*fr);' +
+    'col+=uTint;' +
+    'col=col*1.18/(1.0+0.22*col);' +
     'gl_FragColor=vec4(col,uAlpha);}';
 
   function persp(fovy, aspect, near, far) {
@@ -624,6 +626,164 @@
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     return t;
+  }
+
+  /* ---------- HDR-окружение студии: свет через IBL, фон сцены не рисуется ---------- */
+  const n3 = (x, y, z) => { const l = Math.hypot(x, y, z); return [x / l, y / l, z / l]; };
+  let envCache = null;
+  function buildEnv() {
+    if (envCache) return envCache;
+    const W = 256, H = 128;
+    const raw = new Float32Array(W * H * 3);
+    const keys = [
+      { d: n3(-0.45, 0.55, 0.7), wide: 4.5, kw: 3.5, core: 1.6, kc: 24, tint: [1, 0.98, 0.94] },
+      { d: n3(0.6, 0.3, -0.4), wide: 1.8, kw: 4, core: 0, kc: 1, tint: [0.82, 0.88, 1] },
+      { d: n3(-0.3, 0.2, -0.9), wide: 2.4, kw: 5, core: 0, kc: 1, tint: [0.9, 0.95, 1] }
+    ];
+    for (let y = 0; y < H; y++) {
+      const phi = (y + 0.5) / H * Math.PI;
+      const sy = Math.cos(phi), sr = Math.sin(phi);
+      for (let x = 0; x < W; x++) {
+        const th = (x + 0.5) / W * Math.PI * 2;
+        const dx = sr * Math.sin(th), dy = sy, dz = sr * Math.cos(th);
+        let r = 0.16 + 0.42 * Math.max(dy, 0) + 0.06 * Math.max(-dy, 0);
+        let g = r, b = r * 1.06;
+        for (const k of keys) {
+          const c = Math.max(dx * k.d[0] + dy * k.d[1] + dz * k.d[2], 0);
+          const l = Math.pow(c, k.kw) * k.wide + Math.pow(c, k.kc) * k.core;
+          r += l * k.tint[0]; g += l * k.tint[1]; b += l * k.tint[2];
+        }
+        const i = (y * W + x) * 3;
+        raw[i] = r; raw[i + 1] = g; raw[i + 2] = b;
+      }
+    }
+    const sample = (x, y, z) => {
+      const u = Math.atan2(z, x) / (Math.PI * 2) + 0.5;
+      const v = Math.acos(Math.max(-1, Math.min(1, y))) / Math.PI;
+      const fx = u * W, fy = Math.max(0, Math.min(H - 1, v * H - 0.5));
+      const x0 = Math.floor(fx) % W, x1 = (x0 + 1) % W, y0 = Math.floor(fy), y1 = Math.min(H - 1, y0 + 1);
+      const tx = fx - Math.floor(fx), ty = fy - y0;
+      const a = (y0 * W + x0) * 3, b = (y0 * W + x1) * 3, c = (y1 * W + x0) * 3, d = (y1 * W + x1) * 3;
+      const o = [0, 0, 0];
+      for (let k = 0; k < 3; k++) o[k] = (raw[a + k] * (1 - tx) + raw[b + k] * tx) * (1 - ty) + (raw[c + k] * (1 - tx) + raw[d + k] * tx) * ty;
+      return o;
+    };
+    // диффузное освещение: среднее по косинусно-взвешенной полусфере (фибоначчи-спираль)
+    const iw = 64, ih = 32, T = 96, ga = Math.PI * (3 - Math.sqrt(5));
+    const irr = new Float32Array(iw * ih * 3);
+    for (let y = 0; y < ih; y++) {
+      const phi = (y + 0.5) / ih * Math.PI;
+      const sy = Math.cos(phi), sr = Math.sin(phi);
+      for (let x = 0; x < iw; x++) {
+        const th = (x + 0.5) / iw * Math.PI * 2;
+        const nx = sr * Math.sin(th), ny = sy, nz = sr * Math.cos(th);
+        let t1 = sr > 1e-4 ? [-nz / sr, 0, nx / sr] : [1, 0, 0];
+        const t2 = [ny * t1[2] - nz * t1[1], nz * t1[0] - nx * t1[2], nx * t1[1] - ny * t1[0]];
+        const acc = [0, 0, 0];
+        let wsum = 0;
+        for (let i = 0; i < T; i++) {
+          const z = (i + 0.5) / T, r = Math.sqrt(Math.max(0, 1 - z * z)), a = i * ga;
+          const s = sample(t1[0] * Math.cos(a) * r + t2[0] * Math.sin(a) * r + nx * z,
+            t1[1] * Math.cos(a) * r + t2[1] * Math.sin(a) * r + ny * z,
+            t1[2] * Math.cos(a) * r + t2[2] * Math.sin(a) * r + nz * z);
+          acc[0] += s[0] * z; acc[1] += s[1] * z; acc[2] += s[2] * z;
+          wsum += z;
+        }
+        const o = (y * iw + x) * 3;
+        irr[o] = acc[0] / wsum; irr[o + 1] = acc[1] / wsum; irr[o + 2] = acc[2] / wsum;
+      }
+    }
+    const blurMap = (map, sigma) => {
+      const { data: a, w: aw, h: ah } = map;
+      let src = a;
+      const k = Math.max(1, Math.ceil(sigma * 2));
+      for (let p = 0; p < 2; p++) {
+        const out = new Float32Array(aw * ah * 3);
+        for (let y = 0; y < ah; y++) for (let x = 0; x < aw; x++) {
+          const acc = [0, 0, 0];
+          let wsum = 0;
+          for (let s = -k; s <= k; s++) {
+            const i = (y * aw + ((x + s + aw) % aw)) * 3;
+            const wt = Math.exp(-0.5 * (s / sigma) * (s / sigma));
+            acc[0] += src[i] * wt; acc[1] += src[i + 1] * wt; acc[2] += src[i + 2] * wt;
+            wsum += wt;
+          }
+          const o = (y * aw + x) * 3;
+          out[o] = acc[0] / wsum; out[o + 1] = acc[1] / wsum; out[o + 2] = acc[2] / wsum;
+        }
+        src = out;
+      }
+      return { data: src, w: aw, h: ah };
+    };
+    const downMap = (src, w, h, f) => {
+      const ow = w / f, oh = h / f, out = new Float32Array(ow * oh * 3);
+      for (let y = 0; y < oh; y++) for (let x = 0; x < ow; x++) {
+        const acc = [0, 0, 0];
+        for (let dy = 0; dy < f; dy++) for (let dx = 0; dx < f; dx++) {
+          const i = ((y * f + dy) * w + x * f + dx) * 3;
+          acc[0] += src[i]; acc[1] += src[i + 1]; acc[2] += src[i + 2];
+        }
+        const o = (y * ow + x) * 3;
+        out[o] = acc[0] / (f * f); out[o + 1] = acc[1] / (f * f); out[o + 2] = acc[2] / (f * f);
+      }
+      return { data: out, w: ow, h: oh };
+    };
+    const specA = blurMap(blurMap({ data: raw, w: W, h: H }, 6), 3);
+    const specB = blurMap(downMap(raw, W, H, 8), 2);
+    envCache = { irr, iw, ih, specA, specB };
+    return envCache;
+  }
+
+  function halfOf(v) {
+    const f = new Float32Array(1); f[0] = v;
+    const b = new Uint32Array(f.buffer)[0];
+    const sign = (b >>> 16) & 0x8000, exp = (b >>> 23) & 0xff, man = b & 0x7fffff;
+    const e = exp - 112;
+    if (exp === 0 || e >= 31) return sign | (exp ? 0x7c00 : 0);
+    return sign | (e << 10) | (man >> 13);
+  }
+
+  /* карта окружения в GL: RGBA16F во WebGL2, в WebGL1 — RGBA8 с масштабом (линейная фильтрация гарантирована) */
+  function envTex(gl, data, w, h, scale) {
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    const n = w * h;
+    if (gl.isWebGL2) {
+      const buf = new Uint16Array(n * 4);
+      for (let i = 0, p = 0; i < n; i++, p += 4) {
+        buf[p] = halfOf(data[i * 3]); buf[p + 1] = halfOf(data[i * 3 + 1]); buf[p + 2] = halfOf(data[i * 3 + 2]); buf[p + 3] = halfOf(1);
+      }
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, buf);
+    } else {
+      const buf = new Uint8Array(n * 4);
+      for (let i = 0, p = 0; i < n; i++, p += 4) {
+        buf[p] = Math.max(0, Math.min(255, Math.round(data[i * 3] / scale * 255)));
+        buf[p + 1] = Math.max(0, Math.min(255, Math.round(data[i * 3 + 1] / scale * 255)));
+        buf[p + 2] = Math.max(0, Math.min(255, Math.round(data[i * 3 + 2] / scale * 255)));
+        buf[p + 3] = 255;
+      }
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+    }
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    return t;
+  }
+
+  function envSet(gl, loc) {
+    const e = buildEnv();
+    const scale = gl.isWebGL2 ? 1 : 16;
+    gl.activeTexture(gl.TEXTURE4);
+    const ir = envTex(gl, e.irr, e.iw, e.ih, scale);
+    gl.activeTexture(gl.TEXTURE5);
+    const sa = envTex(gl, e.specA.data, e.specA.w, e.specA.h, scale);
+    gl.activeTexture(gl.TEXTURE6);
+    const sb = envTex(gl, e.specB.data, e.specB.w, e.specB.h, scale);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1i(loc.irr, 4); gl.uniform1i(loc.specA, 5); gl.uniform1i(loc.specB, 6);
+    gl.uniform1f(loc.irrScale, scale); gl.uniform1f(loc.specScale, scale);
+    return { ir, sa, sb };
   }
 
   function makeGpuMesh(gl, mesh) {
@@ -961,11 +1121,15 @@
           norTex: gl.getUniformLocation(prog, 'uNorTex'), roughTex: gl.getUniformLocation(prog, 'uRoughTex'),
           metalTex: gl.getUniformLocation(prog, 'uMetalTex'),
           useNor: gl.getUniformLocation(prog, 'uUseNor'), useRough: gl.getUniformLocation(prog, 'uUseRough'),
-          useMetal: gl.getUniformLocation(prog, 'uUseMetal'), useColors: gl.getUniformLocation(prog, 'uUseColors')
+          useMetal: gl.getUniformLocation(prog, 'uUseMetal'), useColors: gl.getUniformLocation(prog, 'uUseColors'),
+          irr: gl.getUniformLocation(prog, 'uIrr'), specA: gl.getUniformLocation(prog, 'uSpecA'),
+          specB: gl.getUniformLocation(prog, 'uSpecB'), irrScale: gl.getUniformLocation(prog, 'uIrrScale'),
+          specScale: gl.getUniformLocation(prog, 'uSpecScale')
         };
         gl.uniform1i(loc.norTex, 1);
         gl.uniform1i(loc.roughTex, 2);
         gl.uniform1i(loc.metalTex, 3);
+        envSet(gl, loc);
         whiteTex = smallTex(gl, [255, 255, 255, 255]);
         flatTex = smallTex(gl, [128, 128, 255, 255]);
         gl.enable(gl.DEPTH_TEST);
@@ -1826,9 +1990,13 @@
           normal: tgl.getUniformLocation(tp, 'uNormal'), tex: tgl.getUniformLocation(tp, 'uTex'),
           useTex: tgl.getUniformLocation(tp, 'uUseTex'), clay: tgl.getUniformLocation(tp, 'uClay'),
           color: tgl.getUniformLocation(tp, 'uColor'), rough: tgl.getUniformLocation(tp, 'uRough'),
-          metal: tgl.getUniformLocation(tp, 'uMetal'), alpha: tgl.getUniformLocation(tp, 'uAlpha')
+          metal: tgl.getUniformLocation(tp, 'uMetal'), alpha: tgl.getUniformLocation(tp, 'uAlpha'),
+          irr: tgl.getUniformLocation(tp, 'uIrr'), specA: tgl.getUniformLocation(tp, 'uSpecA'),
+          specB: tgl.getUniformLocation(tp, 'uSpecB'), irrScale: tgl.getUniformLocation(tp, 'uIrrScale'),
+          specScale: tgl.getUniformLocation(tp, 'uSpecScale')
         };
         tgl.useProgram(tp);
+        envSet(tgl, TL);
         tgl.enable(tgl.DEPTH_TEST);
         tgl.viewport(0, 0, 96, 96);
         return true;
