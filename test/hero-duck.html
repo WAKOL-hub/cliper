@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>CLIPER test — Duck для hero-скриншота</title>
+<style>body{margin:0;background:#111}canvas{display:block}</style>
+<script type="importmap">{"imports":{
+"three":"https://unpkg.com/three@0.160.0/build/three.module.js",
+"three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"
+}}</script>
+</head>
+<body>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+/* Камера далеко: утка на странице остаётся мелкой и прячется за карточкой редактора,
+   чтобы hero-скриншот не ловил её макушку над карточкой. */
+const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setSize(800, 600); renderer.setPixelRatio(1); document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0b0e13);
+const cam = new THREE.PerspectiveCamera(45, 800 / 600, 0.1, 100); cam.position.set(6, 4, 9);
+cam.lookAt(0, 0.5, 0);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 2));
+const d = new THREE.DirectionalLight(0xffffff, 2); d.position.set(2, 4, 3); scene.add(d);
+window.__testInfo = null;
+new GLTFLoader().load('https://cdn.jsdelivr.net/gh/KhronosGroup/glTF-Sample-Models@master/2.0/Duck/glTF-Binary/Duck.glb', (gltf) => {
+  gltf.scene.traverse((o) => {
+    if (o.isMesh) {
+      const map = o.material && o.material.map;
+      window.__testInfo = {
+        tris: (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3,
+        texW: map && map.image ? map.image.width : 0,
+        texH: map && map.image ? map.image.height : 0
+      };
+    }
+  });
+  scene.add(gltf.scene);
+  window.__scene = scene;
+  window.__testReady = true;
+}, undefined, (e) => { window.__testError = String(e); window.__testReady = true; });
+function loop() { renderer.render(scene, cam); requestAnimationFrame(loop); } loop();
+</script></body></html>
