@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="CLIPER">
+  <!--
+    Знак CLIPER. Гексагональное кольцо = одновременно буква «C» и силуэт
+    изометрического куба; ромб в прорези — грань, выщипнутая из вьювера.
+    Ни одной кривой произвольной формы: масштабируется от 16px до постера.
+  -->
+  <title>CLIPER</title>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#94B2FF"/>
+      <stop offset="1" stop-color="#5081FF"/>
+    </linearGradient>
+  </defs>
+  <rect width="24" height="24" rx="5.6" fill="url(#tile)"/>
+  <g transform="translate(12 12) scale(.72) translate(-11.875 -12)">
+    <path d="M17.6 7.4 10.6 3.4 3.6 7.4 3.6 16.6 10.6 20.6 17.6 16.6"
+          fill="none" stroke="#fff" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M18.6 10 21.8 12 18.6 14 15.4 12Z" fill="#fff"/>
+  </g>
+</svg>

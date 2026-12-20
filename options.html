@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en" class="i18n-pending">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CLIPER Options</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="options.css">
+</head>
+<body>
+<div class="page">
+
+  <header class="head">
+    <span class="mark">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M17.6 7.4 10.6 3.4 3.6 7.4 3.6 16.6 10.6 20.6 17.6 16.6" fill="none" stroke="#fff" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M18.6 10 21.8 12 18.6 14 15.4 12Z" fill="#fff"/>
+      </svg>
+    </span>
+    <div class="titles">
+      <h1>CLIPER</h1>
+      <span class="sub">Options</span>
+    </div>
+    <span class="ver" id="version"></span>
+    <a class="link" href="history.html" id="open-history">Open history</a>
+  </header>
+
+  <main>
+
+    <section class="group">
+      <h2>Interface</h2>
+
+      <div class="row">
+        <label class="label" for="language">
+          <span class="name">Language</span>
+          <span class="hint">The language of the popup, the preview and these settings.</span>
+        </label>
+        <select id="language">
+          <option value="auto">Automatic (browser language)</option>
+          <option value="en">English</option>
+          <option value="ru">Русский</option>
+        </select>
+      </div>
+
+      <div class="row">
+        <label class="label" for="keep_history">
+          <span class="name">Keep a history of rips</span>
+          <span class="hint">Remembers what you ripped and where, with thumbnails. Stored only in this browser.</span>
+        </label>
+        <label class="switch"><input type="checkbox" id="keep_history"><i></i></label>
+      </div>
+
+      <div class="row">
+        <label class="label">
+          <span class="name">Hotkey</span>
+          <span class="hint">Rips the next frame of the current tab. You can also use the toolbar button.</span>
+        </label>
+        <div class="hotkey">
+          <input type="hidden" id="capture_hotkey" value="Insert">
+          <button type="button" id="hotkey-record" data-setting="capture_hotkey">Insert</button>
+          <button type="button" id="hotkey-clear" class="clear" data-setting="capture_hotkey" title="Disable the hotkey">✕</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <label class="label">
+          <span class="name">Pick hotkey</span>
+          <span class="hint">The next click on the page rips only the object under the cursor.</span>
+        </label>
+        <div class="hotkey">
+          <input type="hidden" id="pick_hotkey" value="Shift+Insert">
+          <button type="button" id="pick-hotkey-record" data-setting="pick_hotkey">Shift + Insert</button>
+          <button type="button" id="pick-hotkey-clear" class="clear" data-setting="pick_hotkey" title="Disable the hotkey">✕</button>
+        </div>
+      </div>
+
+      <div class="row wide">
+        <label class="label">
+          <span class="name">Editor keys</span>
+          <span class="hint">Inside the model editor — the same list sits under the “?” button in its footer.</span>
+        </label>
+        <div class="keys">
+          <span><kbd>A</kbd>Select all</span>
+          <span><kbd>X</kbd>Select none</span>
+          <span><kbd>I</kbd>Invert the selection</span>
+          <span><kbd>↑ ↓</kbd>Move through the list</span>
+          <span><kbd>Space</kbd>Pick the object in focus</span>
+          <span><kbd>F</kbd>Fit the model into the view</span>
+          <span><kbd>M</kbd>Clay view (no materials)</span>
+          <span><kbd>P</kbd>Orthographic / perspective</span>
+          <span><kbd>L</kbd>Compress GLB</span>
+          <span><kbd>1 … 5</kbd>Choose the format</span>
+          <span><kbd>V</kbd>Record a turntable</span>
+          <span><kbd>Enter</kbd>Download the selected objects</span>
+          <span><kbd>Esc</kbd>Close the editor</span>
+          <span><kbd>?</kbd>Show this list</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="group">
+      <h2>Capture</h2>
+
+      <div class="row">
+        <label class="label" for="show_preview">
+          <span class="name">Preview before download</span>
+          <span class="hint">Shows what was captured in the page: turn it around and choose the meshes to keep.</span>
+        </label>
+        <label class="switch"><input type="checkbox" id="show_preview"><i></i></label>
+      </div>
+
+      <div class="row">
+        <label class="label" for="skip_duplicates">
+          <span class="name">Skip duplicate draws</span>
+          <span class="hint">Ignores geometry drawn again by depth or shadow passes.</span>
+        </label>
+        <label class="switch"><input type="checkbox" id="skip_duplicates"><i></i></label>
+      </div>
+
+      <div class="row">
+        <label class="label" for="skip_overlays">
+          <span class="name">Skip viewer overlays</span>
+          <span class="hint">Ignores axis gizmos and other helpers drawn in a small viewport, and post-processing passes.</span>
+        </label>
+        <label class="switch"><input type="checkbox" id="skip_overlays"><i></i></label>
+      </div>
+
+      <div class="row">
+        <label class="label" for="bake_poses">
+          <span class="name">Characters in their current pose</span>
+          <span class="hint">Saves animated characters as they are on the page, not in the T-pose (WebGL 2 pages).</span>
+        </label>
+        <label class="switch"><input type="checkbox" id="bake_poses"><i></i></label>
+      </div>
+    </section>
+
+    <section class="group">
+      <h2>Output</h2>
+
+      <div class="row">
+        <label class="label" for="export_format">
+          <span class="name">Format</span>
+          <span class="hint">GLB is one file with textures and PBR materials; OBJ is the classic OBJ + MTL + PNG set.</span>
+        </label>
+        <select id="export_format">
+          <option value="glb">GLB</option>
+          <option value="obj">OBJ</option>
+          <option value="both">GLB + OBJ</option>
+          <option value="stl">STL (3D printing)</option>
+          <option value="usdz">USDZ (AR on iPhone)</option>
+        </select>
+      </div>
+
+      <div class="row">
+        <label class="label" for="glb_compact">
+          <span class="name">Smaller GLB</span>
+          <span class="hint">Compressed geometry and JPEG textures: often several times smaller. Objects import with a scale.</span>
+        </label>
+        <label class="switch"><input type="checkbox" id="glb_compact"><i></i></label>
+      </div>
+
+      <div class="row">
+        <label class="label" for="export_camera">
+          <span class="name">Include the page's camera</span>
+          <span class="hint">Adds the camera the page used to GLB files, so Blender opens the same view.</span>
+        </label>
+        <label class="switch"><input type="checkbox" id="export_camera"><i></i></label>
+      </div>
+
+      <div class="row">
+        <label class="label" for="should_download_zip">
+          <span class="name">Download OBJ as ZIP</span>
+          <span class="hint">One file per capture. Otherwise every model and texture is a separate download.</span>
+        </label>
+        <label class="switch"><input type="checkbox" id="should_download_zip"><i></i></label>
+      </div>
+
+      <div class="row">
+        <label class="label" for="export_layout">
+          <span class="name">OBJ layout</span>
+          <span class="hint">Separate files per mesh, a single scene.obj, or both.</span>
+        </label>
+        <select id="export_layout">
+          <option value="separate">One OBJ per mesh</option>
+          <option value="combined">One combined scene.obj</option>
+          <option value="both">Both</option>
+        </select>
+      </div>
+
+      <div class="row">
+        <label class="label" for="do_model_view_matrix">
+          <span class="name">Place meshes in the scene</span>
+          <span class="hint">Applies the model matrix found in the shader, so objects keep their positions.</span>
+        </label>
+        <label class="switch"><input type="checkbox" id="do_model_view_matrix"><i></i></label>
+      </div>
+
+      <div class="row">
+        <label class="label" for="center_model">
+          <span class="name">Move to the origin</span>
+          <span class="hint">Centers the export and stands it on the floor, ready to use in Blender.</span>
+        </label>
+        <label class="switch"><input type="checkbox" id="center_model"><i></i></label>
+      </div>
+
+      <div class="row">
+        <label class="label" for="compute_normals">
+          <span class="name">Smooth normals when missing</span>
+          <span class="hint">Computes normals for meshes the page drew without any; hard edges stay hard.</span>
+        </label>
+        <label class="switch"><input type="checkbox" id="compute_normals"><i></i></label>
+      </div>
+
+      <div class="row">
+        <label class="label" for="export_vertex_colors">
+          <span class="name">Export vertex colors</span>
+          <span class="hint">Written as "v x y z r g b", supported by Blender and MeshLab.</span>
+        </label>
+        <label class="switch"><input type="checkbox" id="export_vertex_colors"><i></i></label>
+      </div>
+
+      <div class="row">
+        <label class="label" for="weld_vertices">
+          <span class="name">Merge duplicate vertices</span>
+          <span class="hint">Reconnects triangles that the page drew as separate vertices: smaller files, editable meshes.</span>
+        </label>
+        <label class="switch"><input type="checkbox" id="weld_vertices"><i></i></label>
+      </div>
+    </section>
+
+    <section class="group">
+      <h2>Textures</h2>
+
+      <div class="row">
+        <label class="label" for="unflip_textures">
+          <span class="name">Unflip textures</span>
+          <span class="hint">WebGL stores images bottom-up; keep this on for correct UV mapping in OBJ viewers.</span>
+        </label>
+        <label class="switch"><input type="checkbox" id="unflip_textures"><i></i></label>
+      </div>
+
+      <div class="row">
+        <label class="label" for="default_texture_res">
+          <span class="name">Fallback texture size</span>
+          <span class="hint">Only used when the real size of a texture could not be detected.</span>
+        </label>
+        <select id="default_texture_res">
+          <option value="256x256">256 × 256</option>
+          <option value="512x512">512 × 512</option>
+          <option value="1024x1024">1024 × 1024</option>
+          <option value="2048x2048">2048 × 2048</option>
+          <option value="4096x4096">4096 × 4096</option>
+          <option value="8192x8192">8192 × 8192</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="group">
+      <h2>Advanced</h2>
+      <p class="note">Extra shader names for engines that CLIPER doesn't recognize. Comma separated, case insensitive. The <code>rip-info.json</code> file inside every ZIP and the debug log list the names a page uses.</p>
+
+      <div class="row wide">
+        <label class="label" for="extra_position_names">
+          <span class="name">Position attributes</span>
+          <span class="hint">Names the page uses for vertex positions.</span>
+        </label>
+        <input type="text" id="extra_position_names" placeholder="e.g. in_ATTRIBUTE0" autocomplete="off" spellcheck="false">
+      </div>
+
+      <div class="row wide">
+        <label class="label" for="extra_normal_names">
+          <span class="name">Normal attributes</span>
+          <span class="hint">Names the page uses for vertex normals.</span>
+        </label>
+        <input type="text" id="extra_normal_names" placeholder="e.g. a_normal0" autocomplete="off" spellcheck="false">
+      </div>
+
+      <div class="row wide">
+        <label class="label" for="extra_uv_names">
+          <span class="name">UV attributes</span>
+          <span class="hint">Names the page uses for texture coordinates.</span>
+        </label>
+        <input type="text" id="extra_uv_names" placeholder="e.g. a_uv0" autocomplete="off" spellcheck="false">
+      </div>
+
+      <div class="row wide">
+        <label class="label" for="extra_texture_names">
+          <span class="name">Diffuse texture samplers</span>
+          <span class="hint">Sampler names for the base colour texture.</span>
+        </label>
+        <input type="text" id="extra_texture_names" placeholder="e.g. uBaseColorSampler" autocomplete="off" spellcheck="false">
+      </div>
+
+      <div class="row wide">
+        <label class="label" for="extra_matrix_names">
+          <span class="name">Model matrix uniforms</span>
+          <span class="hint">Uniform names that hold the model matrix.</span>
+        </label>
+        <input type="text" id="extra_matrix_names" placeholder="e.g. uModelMatrix" autocomplete="off" spellcheck="false">
+      </div>
+
+      <div class="row">
+        <label class="label" for="is_debug_mode">
+          <span class="name">Debug logging</span>
+          <span class="hint">Prints details about every capture to the page's developer console.</span>
+        </label>
+        <label class="switch"><input type="checkbox" id="is_debug_mode"><i></i></label>
+      </div>
+    </section>
+
+    <div class="actions">
+      <button type="button" id="reset" class="ghost">Reset to defaults</button>
+      <span class="saved" id="saved">Saved</span>
+    </div>
+
+  </main>
+</div>
+
+<script src="settings.js"></script>
+<script src="i18n.js"></script>
+<script src="options.js"></script>
+</body>
+</html>

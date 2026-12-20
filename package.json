@@ -1,0 +1,22 @@
+{
+  "name": "cliper-webgl-ripper",
+  "version": "1.3.2",
+  "private": true,
+  "description": "Chrome and Firefox extension that rips 3D models out of any WebGL page",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "serve": "node tools/serve.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node tools/test-extension.mjs",
+    "test:pages": "node tools/verify-pages.mjs",
+    "test:i18n": "node tests/i18n-check.mjs",
+    "test:syntax": "node tests/syntax-check.mjs",
+    "verify:glb": "node tools/verify-glb.mjs",
+    "shot:editor": "node tools/shot-editor.mjs",
+    "check": "npm run test:syntax && npm run test:i18n && npm run build"
+  }
+}

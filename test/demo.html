@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CLIPER — тестовый 3D-вьювер</title>
+<style>
+  :root{ --bg:#0b0c0e; --panel:#111317; --line:#1e2228; --txt:#e8eaed; --dim:#8b939e; --acc:#5b8cff; }
+  *{box-sizing:border-box}
+  html,body{height:100%;overflow:hidden}
+  body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 ui-sans-serif,system-ui,"Segoe UI",Roboto,Arial,sans-serif}
+  .app{display:grid;grid-template-rows:52px 1fr;height:100%}
+  header{display:flex;align-items:center;gap:14px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:600;letter-spacing:.02em}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--acc);box-shadow:0 0 12px var(--acc)}
+  .tag{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:2px 9px}
+  .spacer{flex:1}
+  .hint{font-size:12px;color:var(--dim)}
+  .hint kbd{background:#1a1e24;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;font:600 11px ui-monospace,monospace;color:var(--txt)}
+  main{display:grid;grid-template-columns:248px 1fr;min-height:0}
+  aside{background:var(--panel);border-right:1px solid var(--line);padding:14px 14px 20px;overflow-y:auto;overflow-x:hidden}
+  h2{margin:0 0 9px;font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);font-weight:600}
+  .card{background:#15181d;border:1px solid var(--line);border-radius:11px;padding:9px 11px;margin-bottom:8px;cursor:pointer;transition:border-color .15s,background .15s}
+  .card:hover{border-color:#2b323b;background:#181c22}
+  .card.on{border-color:var(--acc);background:#151b28}
+  .card small{display:block;color:var(--dim);font-size:11px;margin-top:2px}
+  .badge{font-size:10px;color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:11px 0 0;font-size:12.5px;color:var(--dim)}
+  input[type=range]{width:104px;flex:none;accent-color:var(--acc)}
+  .row > span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sw{width:34px;height:19px;border-radius:999px;background:#242a33;border:1px solid var(--line);position:relative;cursor:pointer;transition:background .15s}
+  .sw:after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#9aa3ad;transition:transform .15s,background .15s}
+  .sw.on{background:#233252}.sw.on:after{transform:translateX(15px);background:var(--acc)}
+  .stage{position:relative;min-width:0;background:radial-gradient(120% 90% at 50% 0%,#14171c 0%,#0b0c0e 70%)}
+  canvas{display:block;width:100%;height:100%}
+  .hud{position:absolute;left:14px;bottom:12px;display:flex;gap:8px;font:11px/1 ui-monospace,monospace;color:var(--dim);pointer-events:none}
+  .hud b{color:#c3cad3;font-weight:600}
+  .plate{position:absolute;right:14px;top:12px;background:rgba(17,19,23,.78);border:1px solid var(--line);border-radius:10px;padding:8px 11px;font-size:11.5px;color:var(--dim);max-width:250px;backdrop-filter:blur(6px)}
+  .plate b{color:var(--txt);display:block;margin-bottom:3px;font-size:12.5px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand"><span class="dot"></span>CLIPER <span class="tag">test viewer</span></div>
+    <div class="spacer"></div>
+    <div class="hint">крутится само — жмите <kbd>Insert</kbd> или «Захватить кадр»</div>
+  </header>
+  <main>
+    <aside>
+      <h2>Модели</h2>
+      <div class="card on" data-model="knot">Тор-узел<small>текстура + металл</small></div>
+      <div class="card" data-model="head">Сфера<small>процедурная карта</small></div>
+      <div class="card" data-model="brick">Кубика<small>кирпич, 6 граней</small></div>
+      <h2 style="margin-top:18px">Сцена</h2>
+      <div class="row"><span>Автоповорот</span><div class="sw on" id="spin"></div></div>
+      <div class="row"><span>Тени-пол</span><div class="sw on" id="floor"></div></div>
+      <div class="row"><span>Скорость</span><input type="range" id="speed" min="0" max="100" value="34"></div>
+      <div class="row"><span>Шероховатость</span><input type="range" id="rough" min="0" max="100" value="35"></div>
+      <h2 style="margin-top:18px">Управление</h2>
+      <div style="font-size:12px;color:var(--dim)">перетаскивание — орбита<br>колесо — зум<br>двойной клик — сброс</div>
+    </aside>
+    <div class="stage" id="stage">
+      <canvas id="scene"></canvas>
+      <div class="hud"><span><b id="fps">60</b> fps</span><span><b id="verts">0</b> верш.</span><span><b id="calls">0</b> draw</span></div>
+      <div class="plate"><b>Как проверить рип</b>Нажмите <kbd style="font:inherit">Insert</kbd> — модель должна открыться в редакторе CLIPER. Если расширение не видно, проверьте, что страница обновлена после загрузки unpacked.</div>
+    </div>
+  </main>
+</div>
+<script>
+'use strict';
+const cv = document.getElementById('scene');
+const gl = cv.getContext('webgl2', { antialias: true, alpha: false });
+if (!gl) document.body.innerHTML = '<p style="padding:24px;font:16px sans-serif">Нужен WebGL2.</p>';
+
+const VS = `#version 300 es
+in vec3 aPos; in vec3 aNor; in vec2 aUV;
+uniform mat4 uProj, uView, uModel; uniform mat3 uNM;
+out vec3 vN; out vec3 vW; out vec2 vUV;
+void main(){ vec4 w = uModel * vec4(aPos,1.0); vW = w.xyz; vN = normalize(uNM * aNor); vUV = aUV; gl_Position = uProj * uView * w; }`;
+
+const FS = `#version 300 es
+precision highp float;
+in vec3 vN; in vec3 vW; in vec2 vUV;
+uniform sampler2D uTex; uniform vec3 uColor; uniform float uRough; uniform float uMetal; uniform vec3 uCam;
+uniform sampler2D uNormal; uniform sampler2D uRoughMap; uniform sampler2D uMetalMap;
+out vec4 outColor;
+void main(){
+  vec3 N = normalize(vN), V = normalize(uCam - vW);
+  vec3 L1 = normalize(vec3(0.55,0.95,0.6)), L2 = normalize(vec3(-0.8,0.15,-0.35));
+  vec4 t = texture(uTex, vUV);
+  vec3 nm = texture(uNormal, vUV).xyz * 2.0 - 1.0;
+  vec3 upv = abs(N.y) > 0.99 ? vec3(1.0,0.0,0.0) : vec3(0.0,1.0,0.0);
+  vec3 T = normalize(cross(upv, N)), B = cross(N, T);
+  N = normalize(N * nm.z + T * nm.x + B * nm.y);
+  float rough = clamp(uRough * texture(uRoughMap, vUV).g, 0.04, 1.0);
+  float metal = clamp(uMetal * texture(uMetalMap, vUV).b, 0.0, 1.0);
+  vec3 base = mix(t.rgb, t.rgb * uColor, 0.55) * (1.0 - metal * 0.65);
+  float d1 = max(dot(N,L1),0.0), d2 = max(dot(N,L2),0.0);
+  vec3 H = normalize(L1 + V);
+  float spec = pow(max(dot(N,H),0.0), mix(6.0,110.0,1.0-rough)) * (0.12 + 0.8*(1.0-rough));
+  vec3 col = base * (0.20 + 0.85*d1 + 0.22*d2) + mix(vec3(1.0,0.98,0.94), t.rgb, metal) * spec;
+  col = mix(col, col * vec3(1.06,1.02,0.96), metal * 0.5);
+  col = col / (col + vec3(1.0)) * 1.42;
+  outColor = vec4(pow(col, vec3(1.0/1.05)), 1.0);
+}`;
+
+function shader(type, src){ const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+const prog = gl.createProgram();
+gl.attachShader(prog, shader(gl.VERTEX_SHADER, VS));
+gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FS));
+gl.linkProgram(prog);
+if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+gl.useProgram(prog);
+const A = { pos: gl.getAttribLocation(prog,'aPos'), nor: gl.getAttribLocation(prog,'aNor'), uv: gl.getAttribLocation(prog,'aUV') };
+const U = {};
+for (const n of ['uProj','uView','uModel','uNM','uTex','uColor','uRough','uMetal','uCam','uNormal','uRoughMap','uMetalMap']) U[n] = gl.getUniformLocation(prog, n);
+
+/* ---------- геометрия ---------- */
+function mesh(pos, nor, uv, idx){
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  const put = (loc, data, size) => {
+    const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+  };
+  put(A.pos, pos, 3); put(A.nor, nor, 3); put(A.uv, uv, 2);
+  const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+  const big = idx.some(v => v > 65535);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, big ? new Uint32Array(idx) : new Uint16Array(idx), gl.STATIC_DRAW);
+  gl.bindVertexArray(null);
+  return { vao, count: idx.length, type: big ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, verts: pos.length / 3 };
+}
+function torusKnot(R, r, seg, side, p, q){
+  const pos=[], nor=[], uv=[], idx=[];
+  const P=(t)=>{ const u=p*t, v=q*t, c=Math.cos(u); return [ (R + r*Math.cos(v))*c, (R + r*Math.cos(v))*Math.sin(u), r*Math.sin(v) ]; };
+  for (let i=0;i<=seg;i++){
+    const t=i/seg*Math.PI*2, a=P(t), b=P(t+0.001);
+    let T=[b[0]-a[0],b[1]-a[1],b[2]-a[2]];
+    let tl=Math.hypot(...T); T=T.map(x=>x/tl);
+    let N=[-T[1],T[0],0]; let nl=Math.hypot(...N)||1; N=N.map(x=>x/nl);
+    let B=[T[1]*N[2]-T[2]*N[1], T[2]*N[0]-T[0]*N[2], T[0]*N[1]-T[1]*N[0]];
+    for (let j=0;j<=side;j++){
+      const s=j/side*Math.PI*2, cs=Math.cos(s), sn=Math.sin(s);
+      const nrm=[N[0]*cs+B[0]*sn, N[1]*cs+B[1]*sn, N[2]*cs+B[2]*sn];
+      pos.push(a[0]+r*nrm[0], a[1]+r*nrm[1], a[2]+r*nrm[2]);
+      nor.push(...nrm); uv.push(j/side, i/seg*3);
+    }
+  }
+  const w=side+1;
+  for (let i=0;i<seg;i++) for (let j=0;j<side;j++){
+    const a=i*w+j, b=a+w; idx.push(a,b,a+1, b,b+1,a+1);
+  }
+  return mesh(pos,nor,uv,idx);
+}
+function sphere(rad, seg, rings){
+  const pos=[], nor=[], uv=[], idx=[];
+  for (let y=0;y<=rings;y++){
+    const v=y/rings, ph=v*Math.PI;
+    for (let x=0;x<=seg;x++){
+      const u=x/seg, th=u*Math.PI*2;
+      const n=[Math.sin(ph)*Math.cos(th), Math.cos(ph), Math.sin(ph)*Math.sin(th)];
+      pos.push(n[0]*rad, n[1]*rad, n[2]*rad); nor.push(...n); uv.push(u*4, v*4);
+    }
+  }
+  const w=seg+1;
+  for (let y=0;y<rings;y++) for (let x=0;x<seg;x++){ const a=y*w+x, b=a+w; idx.push(a,b,a+1,b,b+1,a+1); }
+  return mesh(pos,nor,uv,idx);
+}
+function box(s){
+  const faces = [
+    [[0,0,1],  [[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]]],
+    [[0,0,-1],  [[1,-1,-1],[-1,-1,-1],[-1,1,-1],[1,1,-1]]],
+    [[1,0,0],   [[1,-1,1],[1,-1,-1],[1,1,-1],[1,1,1]]],
+    [[-1,0,0],  [[-1,-1,-1],[-1,-1,1],[-1,1,1],[-1,1,-1]]],
+    [[0,1,0],   [[-1,1,1],[1,1,1],[1,1,-1],[-1,1,-1]]],
+    [[0,-1,0],  [[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]]]
+  ];
+  const us = [0,1,1,0], vs = [0,0,1,1];
+  const pos=[], nor=[], uv=[], idx=[];
+  faces.forEach((face, fi) => {
+    const base = fi * 4;
+    face[1].forEach((v, i) => {
+      pos.push(v[0]*s, v[1]*s, v[2]*s);
+      nor.push(face[0][0], face[0][1], face[0][2]);
+      uv.push(us[i], vs[i]);
+    });
+    idx.push(base, base+1, base+2, base, base+2, base+3);
+  });
+  return mesh(pos,nor,uv,idx);
+}
+function floor(){
+  const s=6;
+  return mesh([-s,0,-s, s,0,-s, s,0,s, -s,0,-s, s,0,s, -s,0,s],
+              [0,1,0, 0,1,0, 0,1,0, 0,1,0, 0,1,0, 0,1,0],
+              [0,0, 8,0, 8,8, 0,0, 8,8, 0,8], [0,1,2,3,4,5]);
+}
+
+/* ---------- текстуры ---------- */
+function texFrom(draw, size){
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const x = c.getContext('2d'); draw(x, size);
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  return t;
+}
+const texKnot = texFrom((x,s)=>{
+  const g = x.createLinearGradient(0,0,s,s); g.addColorStop(0,'#5b8cff'); g.addColorStop(.5,'#7ee0c0'); g.addColorStop(1,'#ffb45b');
+  x.fillStyle=g; x.fillRect(0,0,s,s);
+  x.strokeStyle='rgba(10,12,16,.28)'; x.lineWidth=s/64;
+  for(let i=0;i<s;i+=s/16){ x.beginPath(); x.moveTo(i,0); x.lineTo(i,s); x.stroke(); x.beginPath(); x.moveTo(0,i); x.lineTo(s,i); x.stroke(); }
+  x.fillStyle='rgba(255,255,255,.9)'; x.font=`700 ${s/7}px ui-sans-serif,system-ui`;
+  x.fillText('CLIPER', s*0.07, s*0.55);
+}, 512);
+const texHead = texFrom((x,s)=>{
+  x.fillStyle='#0f1115'; x.fillRect(0,0,s,s);
+  for(let i=0;i<900;i++){ const a=Math.random()*6.28, r=Math.random()*s/2;
+    x.fillStyle=`hsl(${Math.floor(Math.random()*360)} 70% ${45+Math.random()*30}%)`;
+    x.beginPath(); x.arc(s/2+Math.cos(a)*r, s/2+Math.sin(a)*r, 1+Math.random()*4, 0, 6.29); x.fill(); }
+}, 512);
+const texBrick = texFrom((x,s)=>{
+  x.fillStyle='#8a4a3c'; x.fillRect(0,0,s,s);
+  const bh=s/8;
+  for(let r=0;r<8;r++){ const off=(r%2)*s/8;
+    for(let c=-1;c<9;c++){ x.fillStyle=`hsl(${8+Math.random()*10} ${40+Math.random()*18}% ${32+Math.random()*14}%)`;
+      x.fillRect(c*s/4+off+2, r*bh+2, s/4-4, bh-4); } }
+}, 256);
+const texFloor = texFrom((x,s)=>{
+  x.fillStyle='#0b0c0e'; x.fillRect(0,0,s,s);
+  x.strokeStyle='rgba(120,150,200,.16)'; x.lineWidth=2;
+  x.strokeRect(0,0,s,s); x.beginPath(); x.moveTo(s/2,0); x.lineTo(s/2,s); x.moveTo(0,s/2); x.lineTo(s,s/2); x.stroke();
+}, 128);
+const white = texFrom((x,s)=>{ x.fillStyle='#ffffff'; x.fillRect(0,0,s,s); }, 4);
+/* PBR-карты: движок ловит их по именам юниформов (uNormal→map_Bump, uRoughMap→map_Pr, uMetalMap→map_Pm) */
+const texNormal = texFrom((x,s)=>{
+  x.fillStyle='rgb(128,128,255)'; x.fillRect(0,0,s,s);
+  x.strokeStyle='rgba(158,104,255,.85)'; x.lineWidth=s/24;
+  for(let i=-s;i<s*2;i+=s/8){ x.beginPath(); x.moveTo(i,0); x.lineTo(i+s,s); x.stroke(); }
+}, 256);
+const texRough = texFrom((x,s)=>{
+  x.fillStyle='#8c8c8c'; x.fillRect(0,0,s,s);
+  for(let i=0;i<320;i++){ x.fillStyle=`rgba(0,${Math.random()<.5?0:255},0,.07)`;
+    x.beginPath(); x.arc(Math.random()*s,Math.random()*s,Math.random()*s*0.05+2,0,7); x.fill(); }
+}, 256);
+const texMetal = texFrom((x,s)=>{
+  x.fillStyle='#000000'; x.fillRect(0,0,s,s);
+  x.fillStyle='#0000ff'; x.fillRect(s*0.10,s*0.10,s*0.32,s*0.32);
+  x.beginPath(); x.arc(s*0.68,s*0.66,s*0.22,0,7); x.fill();
+}, 256);
+const texFlat = texFrom((x,s)=>{ x.fillStyle='rgb(128,128,255)'; x.fillRect(0,0,s,s); }, 4);
+const texBlack = texFrom((x,s)=>{ x.fillStyle='#000000'; x.fillRect(0,0,s,s); }, 4);
+const pbrMaps = [texNormal, texRough, texMetal];
+const flatMaps = [texFlat, white, texBlack];
+
+const models = {
+  knot: { mesh: torusKnot(0.95, 0.3, 256, 28, 2, 3), tex: texKnot, color:[.95,.9,.95], metal:.55, rough:.3, scale:1 },
+  head: { mesh: sphere(1.05, 70, 68), tex: texHead, color:[1,.95,.9], metal:.15, rough:.55, scale:1 },
+  brick: { mesh: box(0.9), tex: texBrick, color:[1,1,1], metal:.05, rough:.7, scale:1 }
+};
+const floorMesh = floor();
+let current = 'knot';
+
+/* ---------- матрицы ---------- */
+function perspective(fovy, aspect, near, far){
+  const f = 1/Math.tan(fovy/2), nf = 1/(near-far);
+  return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+}
+function lookAt(e, c, up){
+  let z=[e[0]-c[0],e[1]-c[1],e[2]-c[2]]; let zl=Math.hypot(...z)||1; z=z.map(v=>v/zl);
+  let x=[up[1]*z[2]-up[2]*z[1], up[2]*z[0]-up[0]*z[2], up[0]*z[1]-up[1]*z[0]]; let xl=Math.hypot(...x)||1; x=x.map(v=>v/xl);
+  let y=[z[1]*x[2]-z[2]*x[1], z[2]*x[0]-z[0]*x[2], z[0]*x[1]-z[1]*x[0]];
+  return new Float32Array([x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0,
+    -(x[0]*e[0]+x[1]*e[1]+x[2]*e[2]), -(y[0]*e[0]+y[1]*e[1]+y[2]*e[2]), -(z[0]*e[0]+z[1]*e[1]+z[2]*e[2]), 1]);
+}
+function mul(a,b){ const o=new Float32Array(16);
+  for(let c=0;c<4;c++) for(let r=0;r<4;r++){ let s=0; for(let k=0;k<4;k++) s+=a[k*4+r]*b[c*4+k]; o[c*4+r]=s; } return o; }
+function modelMat(rx, ry, tz, sc){
+  const cx=Math.cos(rx), sx=Math.sin(rx), cy=Math.cos(ry), sy=Math.sin(ry);
+  const rotY=new Float32Array([cy,0,-sy,0, 0,1,0,0, sy,0,cy,0, 0,0,0,1]);
+  const rotX=new Float32Array([1,0,0,0, 0,cx,sx,0, 0,-sx,cx,0, 0,0,0,1]);
+  const m=mul(rotY,rotX);
+  for(let i=0;i<3;i++){ m[i]*=sc; m[i+4]*=sc; m[i+8]*=sc; }
+  m[12]=0; m[13]=tz; m[14]=0;
+  return m;
+}
+function normalMat(m){
+  const n=new Float32Array(9);
+  for(let c=0;c<3;c++) for(let r=0;r<3;r++){ const l=Math.hypot(m[c*4],m[c*4+1],m[c*4+2]); n[c*3+r]=(m[c*4+r]||0)/(l||1); }
+  return n;
+}
+
+/* ---------- камера ---------- */
+const cam = { yaw:0.7, pitch:0.45, dist:4.4, tYaw:0.7, tPitch:0.45, tDist:4.4 };
+let spin = true, speed = 0.34, rough = 0.35, showFloor = true;
+const stage = document.getElementById('stage');
+let dragging = false, px = 0, py = 0;
+stage.addEventListener('pointerdown', (e) => { dragging = true; px = e.clientX; py = e.clientY; stage.setPointerCapture(e.pointerId); });
+stage.addEventListener('pointerup', () => { dragging = false; });
+stage.addEventListener('pointermove', (e) => {
+  if (!dragging) return;
+  cam.tYaw += (e.clientX - px) * 0.008; cam.tPitch = Math.max(-1.35, Math.min(1.35, cam.tPitch + (e.clientY - py) * 0.006));
+  px = e.clientX; py = e.clientY;
+});
+stage.addEventListener('wheel', (e) => { e.preventDefault(); cam.tDist = Math.max(2.1, Math.min(11, cam.tDist * (1 + Math.sign(e.deltaY) * 0.09))); }, { passive: false });
+stage.addEventListener('dblclick', () => { cam.tYaw = 0.7; cam.tPitch = 0.45; cam.tDist = 4.4; });
+
+document.querySelectorAll('.card').forEach((c) => c.addEventListener('click', () => {
+  document.querySelectorAll('.card').forEach((o) => o.classList.remove('on'));
+  c.classList.add('on'); current = c.dataset.model;
+  elVerts.textContent = (models[current].mesh.verts + floorMesh.verts).toLocaleString('ru');
+}));
+document.getElementById('spin').addEventListener('click', (e) => { spin = !spin; e.currentTarget.classList.toggle('on', spin); });
+document.getElementById('floor').addEventListener('click', (e) => { showFloor = !showFloor; e.currentTarget.classList.toggle('on', showFloor); });
+document.getElementById('speed').addEventListener('input', (e) => { speed = e.target.value / 100; });
+document.getElementById('rough').addEventListener('input', (e) => { rough = e.target.value / 100; });
+
+/* ---------- кадр ---------- */
+function resize(){
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(1, Math.round(stage.clientWidth * dpr)), h = Math.max(1, Math.round(stage.clientHeight * dpr));
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+}
+gl.enable(gl.DEPTH_TEST);
+gl.clearColor(0.043, 0.047, 0.055, 1);
+gl.uniform1i(U.uTex, 0);
+gl.uniform1i(U.uNormal, 1);
+gl.uniform1i(U.uRoughMap, 2);
+gl.uniform1i(U.uMetalMap, 3);
+
+let last = performance.now(), acc = 0, frames = 0, t0 = performance.now();
+const elFps = document.getElementById('fps'), elVerts = document.getElementById('verts'), elCalls = document.getElementById('calls');
+elVerts.textContent = (models[current].mesh.verts + floorMesh.verts).toLocaleString('ru'); elCalls.textContent = 2;
+
+function drawMesh(m, tex, mm, color, metal, rp, maps){
+  gl.bindVertexArray(m.vao);
+  gl.uniformMatrix4fv(U.uModel, false, mm);
+  gl.uniformMatrix3fv(U.uNM, false, normalMat(mm));
+  gl.uniform3fv(U.uColor, color);
+  gl.uniform1f(U.uMetal, metal);
+  gl.uniform1f(U.uRough, rp);
+  const mp = maps || flatMaps;
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, mp[0]);
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, mp[1]);
+  gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, mp[2]);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.drawElements(gl.TRIANGLES, m.count, m.type, 0);
+  return m.verts;
+}
+
+function frame(now){
+  resize();
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (spin && !dragging) cam.tYaw += dt * speed * 2.2;
+  cam.yaw += (cam.tYaw - cam.yaw) * 0.12; cam.pitch += (cam.tPitch - cam.pitch) * 0.12; cam.dist += (cam.tDist - cam.dist) * 0.1;
+
+  gl.viewport(0, 0, cv.width, cv.height);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  const eye = [Math.sin(cam.yaw) * Math.cos(cam.pitch) * cam.dist, Math.sin(cam.pitch) * cam.dist + 0.35, Math.cos(cam.yaw) * Math.cos(cam.pitch) * cam.dist];
+  const view = lookAt(eye, [0, 0.05, 0], [0, 1, 0]);
+  gl.uniformMatrix4fv(U.uView, false, view);
+  gl.uniformMatrix4fv(U.uProj, false, perspective(0.85, cv.width / cv.height, 0.1, 100));
+  gl.uniform3fv(U.uCam, eye);
+
+  let verts = 0, calls = 0;
+  if (showFloor) verts += drawMesh(floorMesh, texFloor, modelMat(0, 0, -1.05, 1), [1, 1, 1], 0, 0.9, flatMaps), calls++;
+  const idle = Math.sin((now - t0) / 900) * 0.06;
+  const md = models[current];
+  verts += drawMesh(md.mesh, md.tex, modelMat(0.35 + idle, (now - t0) / 2600, 0.05, md.scale), md.color, md.metal, rough, pbrMaps); calls++;
+
+  frames++; acc += dt;
+  if (acc > 0.5) { elFps.textContent = Math.round(frames / acc); elVerts.textContent = verts.toLocaleString('ru'); elCalls.textContent = calls; frames = 0; acc = 0; }
+  requestAnimationFrame(frame);
+}
+window.__testReady = true;
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

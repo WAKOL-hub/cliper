@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  checks:
+    name: Static checks and release build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # Проект без зависимостей: npm install не нужен, всё на node:fs/node:zlib
+      - name: Syntax, JSON and manifest integrity
+        run: node tests/syntax-check.mjs
+
+      - name: Dictionary completeness (EN -> RU)
+        run: node tests/i18n-check.mjs
+
+      - name: Build release archive
+        run: node scripts/build.mjs --list
+
+      - name: Manifest version matches package.json
+        run: |
+          A=$(node -p "require('./manifest.json').version")
+          B=$(node -p "require('./package.json').version")
+          test "$A" = "$B" || { echo "version mismatch: manifest $A, package $B"; exit 1; }
+          echo "version $A"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cliper-unpacked
+          path: dist/unpacked
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cliper-zip
+          path: dist/cliper-*.zip
+          if-no-files-found: error
+
+  # Живые браузерные проверки требуют Chromium с расширением и реальной GPU,
+  # поэтому они запускаются локально: npm test && npm run test:pages.

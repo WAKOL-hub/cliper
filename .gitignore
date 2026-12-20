@@ -1,0 +1,36 @@
+# --- release output -------------------------------------------------------
+dist/
+*.crx
+*.pem
+
+# --- dependencies ---------------------------------------------------------
+node_modules/
+package-lock.json.bak
+
+# --- scratch and vendor material under tools/ -----------------------------
+# screenshots/downloads produced by the harness, upstream clones, reference
+# captures and one-off backups. None of it is needed to build or test.
+tools/shots/
+tools/refs/
+tools/backup/
+tools/WebGLRipper/
+
+# --- logs and local state -------------------------------------------------
+*.log
+npm-debug.log*
+.cache/
+.tmp/
+
+# --- editors and OS -------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+ehthumbs.db
+
+# --- local overrides ------------------------------------------------------
+.env
+.env.local
+*.local

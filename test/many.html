@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CLIPER test — many meshes</title>
+<style>
+  html,body{margin:0;height:100%;background:#0d0f13;overflow:hidden;font:12px system-ui;color:#8b93a7}
+  #hint{position:fixed;left:12px;top:10px;z-index:5}
+  canvas{display:block;width:100vw;height:100vh}
+</style>
+</head>
+<body>
+<div id="hint">many.html — 60 draw calls, scroll the CLIPER object list to watch thumbnails appear</div>
+<canvas id="c"></canvas>
+<script>
+(() => {
+  const cv = document.getElementById('c');
+  const gl = cv.getContext('webgl2', { antialias: true }) || cv.getContext('webgl', { antialias: true });
+  if (!gl) { document.getElementById('hint').textContent = 'no webgl'; return; }
+  cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio;
+
+  const VS = `#version 300 es
+  in vec3 aPos; in vec2 aUV;
+  uniform mat4 uProj; uniform mat4 uView; uniform mat4 uModel;
+  out vec2 vUV; out vec3 vPos;
+  void main(){ vUV=aUV; vPos=aPos; gl_Position=uProj*uView*uModel*vec4(aPos,1.0); }`;
+  const FS = `#version 300 es
+  precision mediump float;
+  in vec2 vUV; in vec3 vPos;
+  uniform sampler2D uTex; uniform vec3 uColor;
+  out vec4 outColor;
+  void main(){ outColor = vec4(texture(uTex,vUV).rgb*uColor,1.0); }`;
+
+  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
+  const prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(prog);
+  gl.useProgram(prog);
+
+  const U = {
+    proj: gl.getUniformLocation(prog, 'uProj'), view: gl.getUniformLocation(prog, 'uView'),
+    model: gl.getUniformLocation(prog, 'uModel'), tex: gl.getUniformLocation(prog, 'uTex'),
+    color: gl.getUniformLocation(prog, 'uColor')
+  };
+  gl.uniform1i(U.tex, 0);
+
+  // сетка сферы
+  const rings = 16, sect = 24;
+  const pos = [], uv = [], idx = [];
+  for (let r = 0; r <= rings; r++) {
+    const phi = r / rings * Math.PI;
+    for (let s = 0; s <= sect; s++) {
+      const th = s / sect * Math.PI * 2;
+      pos.push(Math.sin(phi) * Math.cos(th), Math.cos(phi), Math.sin(phi) * Math.sin(th));
+      uv.push(s / sect, r / rings);
+    }
+  }
+  for (let r = 0; r < rings; r++) for (let s = 0; s < sect; s++) {
+    const a = r * (sect + 1) + s, b = a + sect + 1;
+    idx.push(a, b, a + 1, a + 1, b, b + 1);
+  }
+  const mk = (target, data, type) => {
+    const b = gl.createBuffer();
+    gl.bindBuffer(target, b); gl.bufferData(target, data, gl.STATIC_DRAW); return b;
+  };
+  const bPos = mk(gl.ARRAY_BUFFER, new Float32Array(pos), gl.FLOAT);
+  const bUV = mk(gl.ARRAY_BUFFER, new Float32Array(uv), gl.FLOAT);
+  const bIdx = mk(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.UNSIGNED_SHORT);
+  const aPos = gl.getAttribLocation(prog, 'aPos'), aUV = gl.getAttribLocation(prog, 'aUV');
+  gl.bindBuffer(gl.ARRAY_BUFFER, bPos); gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0); gl.enableVertexAttribArray(aPos);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bUV); gl.vertexAttribPointer(aUV, 2, gl.FLOAT, false, 0, 0); gl.enableVertexAttribArray(aUV);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bIdx);
+
+  // procedural texture per "material"
+  const texFor = (hue) => {
+    const n = 64, d = new Uint8Array(n * n * 4);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const i = (y * n + x) * 4;
+      const c = ((x >> 3) + (y >> 3)) % 2 ? 1 : 0.55;
+      d[i] = Math.round(255 * c * (0.5 + 0.5 * Math.sin(hue)));
+      d[i + 1] = Math.round(255 * c * (0.5 + 0.5 * Math.sin(hue + 2)));
+      d[i + 2] = Math.round(255 * c * (0.5 + 0.5 * Math.sin(hue + 4)));
+      d[i + 3] = 255;
+    }
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, d);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    return t;
+  };
+
+  const COUNT = 60;
+  const meshes = [];
+  for (let i = 0; i < COUNT; i++) {
+    const col = i % 10, row = (i / 10) | 0;
+    meshes.push({
+      tex: texFor(i * 0.7),
+      x: (col - 4.5) * 2.6, y: (2 - row) * 2.6, z: ((i % 3) - 1) * 1.4,
+      s: 0.5 + (i % 7) * 0.12, spin: 0.0004 + (i % 11) * 0.00012
+    });
+  }
+
+  const mul = (a, b) => {
+    const o = new Float32Array(16);
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
+      o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
+    }
+    return o;
+  };
+  const persp = (f, asp, n, fa) => {
+    const t = 1 / Math.tan(f / 2), o = new Float32Array(16);
+    o[0] = t / asp; o[5] = t; o[10] = (fa + n) / (n - fa); o[11] = -1; o[14] = 2 * fa * n / (n - fa);
+    return o;
+  };
+  const trans = (x, y, z) => { const o = new Float32Array(16); o[0] = o[5] = o[10] = o[15] = 1; o[12] = x; o[13] = y; o[14] = z; return o; };
+  const scale = (s) => { const o = new Float32Array(16); o[0] = o[5] = o[10] = s; o[15] = 1; return o; };
+  const rotY = (a) => {
+    const c = Math.cos(a), s = Math.sin(a), o = new Float32Array(16);
+    o[0] = c; o[2] = -s; o[5] = 1; o[8] = s; o[10] = c; o[15] = 1; return o;
+  };
+
+  gl.enable(gl.DEPTH_TEST);
+  gl.clearColor(0.05, 0.06, 0.08, 1);
+
+  function frame(t) {
+    gl.viewport(0, 0, cv.width, cv.height);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    const view = trans(0, 0, -26);
+    gl.uniformMatrix4fv(U.proj, false, persp(0.9, cv.width / cv.height, 0.1, 200));
+    gl.uniformMatrix4fv(U.view, false, view);
+    for (let i = 0; i < meshes.length; i++) {
+      const m = meshes[i];
+      let mm = mul(trans(m.x, m.y, m.z), rotY(t * m.spin));
+      mm = mul(mm, scale(m.s));
+      gl.uniformMatrix4fv(U.model, false, mm);
+      gl.uniform3f(U.color, 1.05, 1.02, 0.98);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, m.tex);
+      gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_SHORT, 0);
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  window.__MANY__ = { count: COUNT };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CLIPER — тестовые страницы</title>
+<style>
+  body{margin:0;background:#0b0c0e;color:#e8eaed;font:15px/1.5 ui-sans-serif,system-ui,Segoe UI,Roboto,Arial,sans-serif}
+  .wrap{max-width:720px;margin:0 auto;padding:56px 24px}
+  h1{font-size:26px;margin:0 0 6px}
+  p.sub{color:#8b939e;margin:0 0 30px}
+  a.card{display:block;text-decoration:none;color:inherit;background:#111317;border:1px solid #1e2228;border-radius:14px;padding:16px 18px;margin-bottom:12px;transition:border-color .15s,transform .15s}
+  a.card:hover{border-color:#5b8cff;transform:translateY(-1px)}
+  b{font-size:16px}
+  small{display:block;color:#8b939e;margin-top:4px}
+  code{background:#1a1e24;border-radius:5px;padding:1px 6px;font:13px ui-monospace,Consolas,monospace}
+  .kbd{margin-top:26px;font-size:13px;color:#8b939e}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>CLIPER — тестовые страницы</h1>
+  <p class="sub">Локальный сервер для ручной проверки расширения. Откройте любую страницу и нажмите <b>Insert</b>.</p>
+  <a class="card" href="demo.html"><b>Тестовый вьювер (рекомендую)</b><small>Полностью автономно, без интернета: тор-узел, сфера и куб с процедурными текстурами, орбита мышью, автоповорот.</small></a>
+  <a class="card" href="three-gltf.html"><b>three.js + Duck.glb</b><small>Нужен интернет (unpkg + jsdelivr). Реальная glTF-модель, OrbitControls.</small></a>
+  <a class="card" href="three-cube.html"><b>three.js куб</b><small>Нужен интернет (unpkg).</small></a>
+  <a class="card" href="scene4.html"><b>Четыре объекта</b><small>Нужен интернет (unpkg). Ровно 4 меша — удобно проверять список объектов, клавиши <code>A</code> <code>X</code> <code>I</code> <code>↑↓</code> и пробел.</small></a>
+  <a class="card" href="many.html"><b>Много мешей</b><small>Сетка из десятков мешей: прокрутка списка, выделение и скорость экспорта под нагрузкой.</small></a>
+  <a class="card" href="raw-webgl.html"><b>Минимальный raw WebGL</b><small>Самая простая сцена: куб + пол, без библиотек.</small></a>
+  <div class="kbd"><code>Insert</code> — захватить кадр, <code>Shift + Insert</code> — затем клик по объекту. Внутри редактора: <code>A</code> <code>X</code> <code>I</code> <code>↑↓</code> <code>Space</code> <code>F</code> <code>M</code> <code>P</code> <code>L</code> <code>1–5</code> <code>V</code> <code>Enter</code> <code>Esc</code>, шпаргалка — <code>?</code>.<br>Расширение загружается из <code>webgl-ripper/</code> через <code>chrome://extensions</code> → «Загрузить распакованное расширение».</div>
+</div>
+</body>
+</html>

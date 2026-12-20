@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en" class="i18n-pending">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CLIPER History</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="history.css">
+</head>
+<body>
+<div class="page">
+
+  <header class="head">
+    <span class="mark">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M17.6 7.4 10.6 3.4 3.6 7.4 3.6 16.6 10.6 20.6 17.6 16.6" fill="none" stroke="#fff" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M18.6 10 21.8 12 18.6 14 15.4 12Z" fill="#fff"/>
+      </svg>
+    </span>
+    <div class="titles">
+      <h1>Rip history</h1>
+      <span class="sub" id="summary"></span>
+    </div>
+    <a class="link" href="options.html" id="open-options">Options</a>
+    <button class="ghost" type="button" id="clear" hidden>Clear history</button>
+  </header>
+
+  <p class="state" id="empty" hidden>
+    <span class="state-t">Nothing ripped yet.</span>
+    <span class="state-h" id="empty-hint"></span>
+  </p>
+
+  <p class="state" id="disabled" hidden>
+    <span class="state-t">The history is turned off.</span>
+    <span class="state-h"><a href="options.html" id="options-link">Options</a></span>
+  </p>
+
+  <ol class="rips" id="rips"></ol>
+
+</div>
+
+<script src="settings.js"></script>
+<script src="i18n.js"></script>
+<script src="history.js"></script>
+</body>
+</html>

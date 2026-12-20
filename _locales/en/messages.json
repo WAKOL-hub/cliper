@@ -1,0 +1,14 @@
+{
+  "extensionName": {
+    "message": "CLIPER — 3D ripper"
+  },
+  "extensionDescription": {
+    "message": "Rips 3D models and their textures out of WebGL viewers: GLB, OBJ, STL or USDZ, with a preview and a frame capture."
+  },
+  "commandCapture": {
+    "message": "Rip the next frame in the current tab"
+  },
+  "commandPick": {
+    "message": "Pick one object in the current tab and rip it"
+  }
+}

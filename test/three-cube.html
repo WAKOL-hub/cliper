@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>WR three.js test</title>
+<style>body{margin:0;background:#111}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+<script type="module">
+import * as THREE from 'three';
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(640,480);document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b0e13);
+const cam=new THREE.PerspectiveCamera(50,640/480,0.1,100);cam.position.set(2,2,3);cam.lookAt(0,0.5,0);
+const tc=document.createElement('canvas');tc.width=64;tc.height=64;const t2=tc.getContext('2d');
+t2.fillStyle='#22c55e';t2.fillRect(0,0,64,64);t2.fillStyle='#fff';t2.font='30px sans-serif';t2.fillText('T',20,42);
+const tex=new THREE.CanvasTexture(tc);
+const cube=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({map:tex}));cube.position.y=0.5;scene.add(cube);
+scene.add(new THREE.HemisphereLight(0xffffff,0x444444,2));const d=new THREE.DirectionalLight(0xffffff,2);d.position.set(2,4,3);scene.add(d);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(4,4),new THREE.MeshStandardMaterial({color:0x334455}));ground.rotation.x=-Math.PI/2;scene.add(ground);
+function loop(){cube.rotation.y+=0.01;renderer.render(scene,cam);window.__testReady=true;requestAnimationFrame(loop);}loop();
+</script></body></html>

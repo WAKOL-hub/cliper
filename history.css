@@ -1,0 +1,118 @@
+/* CLIPER — история рипов. Та же палитра и контролы, что в popup.css / options.css. */
+:root {
+  --g0: #090909; --g1: #1f1f1f; --g2: #222222;
+  --head: #1a1a1a; --card: #1f1f1f; --pane: #161616; --raised: #2d2d2d;
+  --ring: #323232; --ring2: #2f2f2f; --ring3: #354059; --hair: #1c1c1c;
+  --fg: #f2f5fc; --fg2: #898989; --fg3: #6b6b6b; --fg4: #555555;
+  --a1: #94b2ff; --a2: #5081ff; --a-edge: #a6beff;
+  --warn: #ffb020; --bad: #ff8a8a;
+  --ui: 'Inter', system-ui, 'Segoe UI', sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', monospace;
+}
+
+html { color-scheme: dark; }
+html.i18n-pending body { visibility: hidden; }
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: var(--ui);
+  color: var(--fg);
+  background: linear-gradient(180deg, var(--g0) 0%, #131313 48%, var(--g2) 100%) fixed;
+  -webkit-font-smoothing: antialiased;
+  font-size: 13px;
+}
+
+.page { max-width: 840px; margin: 0 auto; padding: 0 22px 60px; }
+
+/* ---------- шапка ---------- */
+.head {
+  position: sticky; top: 0; z-index: 3;
+  display: flex; align-items: center; gap: 12px;
+  height: 74px; margin: 0 -22px 22px; padding: 0 22px;
+  background: var(--head);
+  box-shadow: inset 0 -1px 0 var(--hair);
+}
+.mark {
+  width: 34px; height: 34px; border-radius: 10px; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(180deg, var(--a1) 0%, var(--a2) 100%);
+  box-shadow: inset 0 0 0 1px #a3bcff;
+}
+.mark svg { width: 25px; height: 25px; display: block; }
+.titles { display: flex; align-items: baseline; gap: 9px; min-width: 0; }
+.titles h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: .1px; }
+.titles .sub { color: var(--fg3); font-family: var(--mono); font-size: 11px; font-weight: 500; white-space: nowrap; }
+.head .spacer { flex: 1; }
+a.link {
+  margin-left: auto; display: inline-flex; align-items: center; height: 30px; padding: 0 12px;
+  border-radius: 8px; background: var(--card); box-shadow: inset 0 0 0 1px var(--ring);
+  color: var(--a1); font-size: 11px; font-weight: 600; text-decoration: none; white-space: nowrap;
+}
+a.link:hover { background: #242424; color: var(--fg); }
+
+button.ghost {
+  height: 30px; padding: 0 13px; border: 0; cursor: pointer; border-radius: 8px; flex: none;
+  background: var(--card); box-shadow: inset 0 0 0 1px var(--ring);
+  color: var(--fg2); font-family: var(--ui); font-size: 11px; font-weight: 600;
+}
+button.ghost:hover { color: var(--fg); background: #242424; }
+button.ghost.danger { color: #101010; background: linear-gradient(180deg, #ffb020, #e09100); box-shadow: inset 0 0 0 1px #ffd27a; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--a1); outline-offset: 2px; }
+
+/* ---------- состояния ---------- */
+.state {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  margin: 40px 0 0; padding: 34px 20px; text-align: center;
+  background: var(--card); border-radius: 14px; box-shadow: inset 0 0 0 1px var(--ring);
+}
+.state-t { color: var(--fg); font-size: 13px; font-weight: 600; }
+.state-h { color: var(--fg3); font-size: 11.5px; font-weight: 500; line-height: 16px; max-width: 460px; }
+.state-h a { color: var(--a1); }
+[hidden] { display: none !important; }
+
+/* ---------- карточки ---------- */
+.rips { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.rip { padding: 14px 16px; background: var(--card); border-radius: 14px; box-shadow: inset 0 0 0 1px var(--ring); }
+
+.rip-head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
+.site { display: flex; align-items: baseline; gap: 9px; min-width: 0; flex: 1; }
+a.host { color: var(--fg); font-size: 12.5px; font-weight: 700; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+a.host:hover { color: var(--a1); text-decoration: underline; }
+span.host { color: var(--fg); font-size: 12.5px; font-weight: 700; }
+.page-title {
+  color: var(--fg3); font-size: 11.5px; font-weight: 500;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1;
+}
+.when { flex: none; color: var(--fg3); font-family: var(--mono); font-size: 10.5px; font-weight: 500; }
+
+.strip { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+.thumb {
+  width: 54px; height: 54px; border-radius: 8px; object-fit: cover; display: block;
+  background: #101010; box-shadow: inset 0 0 0 1px #424242;
+}
+.thumb.swatch { box-shadow: inset 0 0 0 1px #424242; }
+.thumb.picked { box-shadow: inset 0 0 0 1px var(--a1), 0 0 0 1px #2a3b66; }
+.thumb.more {
+  display: flex; align-items: center; justify-content: center;
+  color: var(--fg2); font-family: var(--mono); font-size: 11px; font-weight: 500; background: var(--pane);
+}
+
+.facts { margin-top: 11px; color: var(--fg); font-size: 11.5px; font-weight: 500; }
+.left-out { margin-top: 3px; color: var(--fg3); font-size: 11px; font-weight: 500; }
+
+.file { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--hair); }
+.filename {
+  flex: 1; min-width: 0; color: var(--a1); font-family: var(--mono); font-size: 11px; font-weight: 500;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.file button {
+  flex: none; height: 28px; padding: 0 11px; border: 0; cursor: pointer; border-radius: 8px;
+  background: var(--pane); box-shadow: inset 0 0 0 1px var(--ring);
+  color: var(--fg2); font-family: var(--ui); font-size: 11px; font-weight: 600;
+}
+.file button:hover:not(:disabled) { color: var(--fg); background: #232323; }
+.file button.remove { width: 28px; padding: 0; color: var(--fg3); font-size: 14px; line-height: 1; }
+.file button.remove:hover { color: var(--bad); }
+.file button:disabled { opacity: .45; cursor: default; }
+.file.missing .filename { color: var(--fg4); text-decoration: line-through; }

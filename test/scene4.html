@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CLIPER test — four objects</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#111}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+<script type="module">
+import * as THREE from 'three';
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x15161a);
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 200);
+camera.position.set(7, 5, 9);
+camera.lookAt(0, 1, 0);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x334455, 1.1));
+const sun = new THREE.DirectionalLight(0xffffff, 2);
+sun.position.set(5, 8, 4);
+scene.add(sun);
+
+const cv = document.createElement('canvas');
+cv.width = cv.height = 256;
+const g = cv.getContext('2d');
+for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+  g.fillStyle = (x + y) % 2 ? '#d9a24a' : '#3d4f8a';
+  g.fillRect(x * 32, y * 32, 32, 32);
+}
+const checker = new THREE.CanvasTexture(cv);
+checker.colorSpace = THREE.SRGBColorSpace;
+const cube = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.5, 1.5), new THREE.MeshStandardMaterial({ map: checker, roughness: 0.6 }));
+cube.position.set(-3.2, 0.75, 0.4);
+scene.add(cube);
+
+const knot = new THREE.Mesh(new THREE.TorusKnotGeometry(0.9, 0.3, 128, 24), new THREE.MeshStandardMaterial({ color: 0x8a1b3a, roughness: 0.25, metalness: 0.1 }));
+knot.position.set(-0.4, 1.5, -0.2);
+scene.add(knot);
+
+const ico = new THREE.Mesh(new THREE.IcosahedronGeometry(1.1, 0), new THREE.MeshStandardMaterial({ color: 0x2e9d6a, roughness: 0.5, flatShading: true }));
+ico.position.set(2.8, 1.1, 0.3);
+scene.add(ico);
+
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.MeshStandardMaterial({ color: 0x3a3a40, roughness: 0.9 }));
+floor.rotation.x = -Math.PI / 2;
+scene.add(floor);
+
+let t = 0;
+function frame() {
+  t += 0.01;
+  knot.rotation.y = t * 0.4;
+  ico.rotation.y = -t * 0.25;
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+frame();
+</script>
+</body>
+</html>
