@@ -30,6 +30,10 @@ First public release.
   prefiltered specular levels) replaces the three analytic lights; the key
   soft box sits front-left so faces stay lit, and the scene backdrop is
   untouched.
+- **Light adjustment panel** behind the sun pill in the viewport: exposure,
+  specular, sky/ground dome and per-light azimuth, elevation, intensity and
+  sharpness sliders with live values, reset to defaults, and a one-click JSON
+  config download so a tuned setup can be shared back.
 - **Rip history** page: host, format, object/texture counts, thumbnails, open
   file, show in folder.
 - **Full settings surface** matching the upstream engine: preview before
