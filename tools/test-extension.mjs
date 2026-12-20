@@ -638,10 +638,15 @@ try {
     })()`);
     const lastRip = await evaluate(pop.sessionId, `(async () => {
       let waited = 0;
+      const card = document.getElementById('statusCard');
+      const sub = document.getElementById('statusSub');
       while (waited < 20000) {
         await new Promise((r) => setTimeout(r, 400)); waited += 400;
-        const chip = document.getElementById('lastChip').textContent;
-        if (chip && chip !== '—' && document.querySelectorAll('#thumbs .th').length > 0) break;
+        const filled = document.getElementById('lastChip').textContent !== '—' && document.querySelectorAll('#thumbs .th').length > 0;
+        /* миниатюры рисуются раньше, чем экспорт допишет имя файла в подвал:
+           на медленной машине иначе читаем «127.0.0.1» вместо cliper_….zip */
+        const done = card.dataset.state !== 'exporting' && /\\.(glb|obj|zip|stl|usdz)/i.test(sub.textContent);
+        if (filled && done) break;
       }
       return { waited, state: document.getElementById('statusCard').dataset.state,
         status: document.getElementById('statusText').textContent, sub: document.getElementById('statusSub').textContent,
