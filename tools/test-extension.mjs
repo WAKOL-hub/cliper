@@ -490,7 +490,7 @@ try {
   };
 
   await runPage('raw-webgl.html', 'Сырой WebGL2 (VAO, индексы, текстура, drawArrays)', { meshes: [{ tri: 12, tex: true }, { tri: 2, tex: false }], texW: 64 });
-  await runPage('three-cube.html', 'three.js r160 (BoxGeometry + CanvasTexture + PlaneGeometry)', { meshes: [{ tri: 12, tex: true }, { tri: 2, tex: false }], texW: 64, loader: true });
+  await runPage('three-cube.html', 'three.js r160 (BoxGeometry + CanvasTexture + плоскость-фон отсеивается)', { meshes: [{ tri: 12, tex: true }], texW: 64, loader: true });
   await runPage('three-gltf.html', 'three.js + GLTFLoader + OrbitControls — настоящая GLB-модель с текстурой (как просмотрщик Meshy/Tripo)', { fromScene: true, loader: true });
 
   if (swSession) {

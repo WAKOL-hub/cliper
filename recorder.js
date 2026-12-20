@@ -2942,7 +2942,7 @@ function finalizeMeshes(session) {
 			computeNormals(mesh);
 	}
 	if (session.settings.skipOverlays)
-		markBackgrounds(meshes);
+		markBackgrounds(meshes, session);
 	if (session.pick)
 		markPickedMesh(meshes, closer);
 	session.camera = findCamera(session, meshes.filter(mesh => !mesh.background), cameraOf);
@@ -3010,8 +3010,9 @@ function coversClipSpace(positions) {
 }
 
 /* Sky domes and environment shells: meshes made of positions only (a gradient or color computed in the shader) that
- * are drawn from the inside or enclose everything else. They are kept, but not selected by default. */
-function markBackgrounds(meshes) {
+ * are drawn from the inside or enclose everything else. They are kept, but not selected by default. Flat viewer
+ * backgrounds — the solid-color quad or plane a model viewer draws under the model — are dropped outright. */
+function markBackgrounds(meshes, session) {
 	if (meshes.length < 2)
 		return;
 	const boxes = meshes.map(mesh => {
@@ -3025,6 +3026,37 @@ function markBackgrounds(meshes) {
 		}
 		return { lo, hi };
 	});
+	// A solid-color quad of 1–4 vertices with no texture and no UV is viewer chrome, not part of the model. Meshy's
+	// viewer draws it with a normal attribute, so normals alone must not exempt it.
+	const flats = meshes.map((mesh, i) => mesh.vertexCount <= 4 && mesh.textures.length === 0 && !mesh.uvs && !mesh.colors &&
+		boxes[i].hi[1] - boxes[i].lo[1] <= 1e-4 * Math.max(boxes[i].hi[0] - boxes[i].lo[0], boxes[i].hi[2] - boxes[i].lo[2], 1e-6));
+	if (flats.some(Boolean)) {
+		const kept = [];
+		let dropped = 0;
+		meshes.forEach((mesh, i) => {
+			if (flats[i])
+				dropped++;
+			else
+				kept.push(mesh);
+		});
+		session.stats.corner += dropped;
+		meshes.length = 0;
+		meshes.push(...kept);
+		if (meshes.length < 2)
+			return;
+		boxes.length = 0;
+		for (const mesh of meshes) {
+			const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+			const p = mesh.positions;
+			for (let i = 0; i < p.length; i += 3) {
+				for (let k = 0; k < 3; k++) {
+					if (p[i + k] < lo[k]) lo[k] = p[i + k];
+					if (p[i + k] > hi[k]) hi[k] = p[i + k];
+				}
+			}
+			boxes.push({ lo, hi });
+		}
+	}
 	const candidates = meshes.map(mesh => !mesh.hadNormals && !mesh.uvs && !mesh.colors && mesh.textures.length === 0 && mesh.vertexCount >= 8);
 	// A flat, untextured, see-through quad under everything else: the shadow catcher or ground of a model viewer
 	const grounds = meshes.map((mesh, i) => mesh.blend && mesh.triangles.length <= 6 && mesh.textures.length === 0 &&

@@ -41,6 +41,9 @@ First public release.
 - **Test harness**: CDP end-to-end suite over real fixtures (123 checks), page
   checks for popup/options/history (51 checks), GLB structural verifier,
   i18n dictionary check, release build script.
+- **Atlas-UV regression fixture** (`test/atlas-uv.html`) and the `uvcheck`
+  probe (`tools/uvcheck.mjs`): a scene with a textured model, a second
+  textured mesh and a solid viewer-background plane, verified end to end.
 
 ### Fixed
 
@@ -51,6 +54,10 @@ First public release.
   the surface behind the radius is transparent now.
 - The preview-range result timeline started at zero, which made range rips
   look shifted against the source.
+- Model viewers that draw a solid-color ground plane with normals (Meshy's
+  viewer does) exported it as an extra untextured "background" mesh. Flat
+  1–4-vertex quads without texture or UV are now dropped as viewer chrome, so
+  exports contain only the model and its textures.
 
 ## [Unreleased]
 

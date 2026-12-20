@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CLIPER test — урезанные UV и фоновая плоскость</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#111}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+<script type="module">
+import * as THREE from 'three';
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x15161a);
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 200);
+camera.position.set(5, 3, 6);
+camera.lookAt(0, 0.8, 0);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x334455, 1.1));
+const sun = new THREE.DirectionalLight(0xffffff, 2);
+sun.position.set(5, 8, 4);
+scene.add(sun);
+
+// текстура с подписью: каждый квадрант помечен своим цветом и номером — по рендеру видно, какой кусок атласа сэмплится
+const cv = document.createElement('canvas');
+cv.width = cv.height = 512;
+const g = cv.getContext('2d');
+const quads = [['#c0392b', '1'], ['#2980b9', '2'], ['#27ae60', '3'], ['#f39c12', '4']];
+for (let q = 0; q < 4; q++) {
+  const x = (q % 2) * 256, y = Math.floor(q / 2) * 256;
+  g.fillStyle = quads[q][0];
+  g.fillRect(x, y, 256, 256);
+  g.fillStyle = '#fff';
+  g.font = 'bold 120px sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(quads[q][1], x + 128, y + 128);
+}
+const atlas = new THREE.CanvasTexture(cv);
+atlas.colorSpace = THREE.SRGBColorSpace;
+
+// плоскость с UV, урезанными в правый нижний квадрант (0.5..1) — как у моделей с атласом
+const geo = new THREE.PlaneGeometry(2, 2);
+const uv = geo.attributes.uv;
+for (let i = 0; i < uv.count; i++)
+  uv.setXY(i, 0.5 + uv.getX(i) * 0.5, 0.5 + uv.getY(i) * 0.5);
+const plane = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: atlas }));
+plane.position.set(0, 1, 0);
+scene.add(plane);
+
+// «фон» просмотрщика: плоскость под всей сценой, без текстур и нормалей
+const bg = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshBasicMaterial({ color: 0x222228 }));
+bg.rotation.x = -Math.PI / 2;
+bg.position.y = -0.01;
+scene.add(bg);
+
+// «модель»: куб с атласной текстурой — чтобы в рипе были и текстурированный меш, и фоновая плоскость
+const model = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.4, 1.4), new THREE.MeshStandardMaterial({ map: atlas, roughness: 0.6 }));
+model.position.set(-1.6, 0.7, 0);
+scene.add(model);
+
+// второй текстурный меш с другой текстурой — проверка, что два материала не смешиваются
+const cv2 = document.createElement('canvas');
+cv2.width = cv2.height = 64;
+const g2 = cv2.getContext('2d');
+g2.fillStyle = '#8e44ad';
+g2.fillRect(0, 0, 64, 64);
+g2.fillStyle = '#fff';
+g2.font = 'bold 40px sans-serif';
+g2.textAlign = 'center';
+g2.textBaseline = 'middle';
+g2.fillText('X', 32, 32);
+const atlas2 = new THREE.CanvasTexture(cv2);
+atlas2.colorSpace = THREE.SRGBColorSpace;
+const deco = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 12), new THREE.MeshStandardMaterial({ map: atlas2 }));
+deco.position.set(1.6, 0.5, 0.4);
+scene.add(deco);
+
+renderer.render(scene, camera);
+function frame() { renderer.render(scene, camera); requestAnimationFrame(frame); }
+frame();
+window.__testInfo = { tris: 38, texW: 512 };
+window.__testReady = true;
+</script>
+</body>
+</html>
