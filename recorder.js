@@ -4302,6 +4302,7 @@ function previewMesh(capture, mesh) {
 		metalnessTexture: metal ? metal.entry.png.blob : null,
 		roughness: mesh.roughness ?? null,
 		metalness: mesh.metalness ?? null,
+		flipV: !!capture.settings.unflip,
 		picked: !!mesh.picked,
 		background: !!mesh.background,
 		selected: capture.pick ? !!mesh.picked : !mesh.background

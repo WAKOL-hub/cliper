@@ -65,8 +65,8 @@
       if (!g2) return null;
       g2.drawImage(bmp, 0, 0);
       const px = g2.getImageData(0, 0, w, h).data;
-      // PNG движка уже развёрнут как надо — renderer не должен переворачивать его второй раз
-      return { w, h, data: new Uint8Array(px), topOrigin: true, bytes: blob.size };
+      // строки — в порядке файла; переворачивать ли их при загрузке в GL, решает caller по ориентации PNG движка
+      return { w, h, data: new Uint8Array(px), bytes: blob.size };
     } catch (e) {
       return null;
     } finally {
@@ -93,6 +93,8 @@
       }
       const indices = m.triangles && m.triangles.length ? m.triangles : null;
       const texture = await decodeBlob(m.texture, limit);
+      // движок хранит PNG строками сверху вниз (unflip) — GL ждёт первой строку v = 0, т.е. низ изображения
+      if (texture) texture.topDown = !!m.flipV;
       const color = Array.isArray(m.color) ? m.color.slice(0, 3) : null;
       out.push({
         name: m.name || 'mesh_' + i,
@@ -105,7 +107,8 @@
         vertices: m.vertexCount || positions.length / 3,
         triangles: m.triangleCount || Math.floor((indices ? indices.length : positions.length / 3) / 3),
         bbox: { min: lo.map((l) => (l === Infinity ? 0 : l)), max: hi.map((h) => (h === -Infinity ? 0 : h)) },
-        textures: texture ? [{ slot: 'map_Kd', w: texture.w, h: texture.h, data: texture.data, topOrigin: true, bytes: texture.bytes }] : [],
+        textures: texture ? [{ slot: 'map_Kd', w: texture.w, h: texture.h, data: texture.data, topDown: texture.topDown, bytes: texture.bytes }] : [],
+        flipV: !!m.flipV,
         material: { baseColor: color, roughness: typeof m.roughness === 'number' ? m.roughness : null, metalness: typeof m.metalness === 'number' ? m.metalness : null },
         background: !!m.background,
         picked: !!m.picked,
@@ -655,8 +658,8 @@
       if (t) {
         const stride = t.w * 4;
         let pixels = t.data;
-        if (!t.topOrigin) {
-          // ряды из GL идут снизу вверх, PNG движка — уже сверху
+        if (t.topDown) {
+          // PNG движка лежит строками сверху вниз, а GL сэмплит v = 0 из первой строки — это низ изображения
           const flipped = new Uint8Array(t.data.length);
           for (let y = 0; y < t.h; y++) flipped.set(t.data.subarray(y * stride, (y + 1) * stride), (t.h - 1 - y) * stride);
           pixels = flipped;
@@ -1638,7 +1641,7 @@
       for (const [key, field] of [['normal', 'normalTexture'], ['roughness', 'roughnessTexture'], ['metalness', 'metalnessTexture']]) {
         if (m.maps[key]) continue;
         const d = await decodeBlob(mesh[field]);
-        if (d) { m.maps[key] = d; changed = true; }
+        if (d) { d.topDown = !!mesh.flipV; m.maps[key] = d; changed = true; }
       }
       if (typeof mesh.roughness === 'number') m.material.roughness = mesh.roughness;
       if (typeof mesh.metalness === 'number') m.material.metalness = mesh.metalness;

@@ -58,6 +58,11 @@ First public release.
   viewer does) exported it as an extra untextured "background" mesh. Flat
   1–4-vertex quads without texture or UV are now dropped as viewer chrome, so
   exports contain only the model and its textures.
+- The editor preview sampled textures upside down: the engine stores PNGs
+  top-down while WebGL reads `v = 0` from the first row, so hair picked up
+  dress texels and vice versa on models with a texture atlas (Meshy). The
+  preview now flips the rows on upload according to the engine's texture
+  orientation; exported files were not affected.
 
 ## [Unreleased]
 
