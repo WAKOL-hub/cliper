@@ -347,7 +347,6 @@
     cube: SVG('<path d="M12 2.9 20.5 7.6v8.8L12 21.1 3.5 16.4V7.6L12 2.9Z"/><path d="M3.5 7.6 12 12.3l8.5-4.7M12 12.3v8.8" opacity=".6"/>', 1.6),
     frame: SVG('<path d="M4 9V5.6A1.6 1.6 0 0 1 5.6 4H9M15 4h3.4A1.6 1.6 0 0 1 20 5.6V9M20 15v3.4a1.6 1.6 0 0 1-1.6 1.6H15M9 20H5.6A1.6 1.6 0 0 1 4 18.4V15"/>', 1.8),
     down: SVG('<path d="M12 3.9v10.6m0 0 4.1-4.1M12 14.5 7.9 10.4M4.6 19.4h14.8"/>', 1.9),
-    sun: SVG('<circle cx="12" cy="12" r="3.6"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/>', 1.6),
     undo: SVG('<path d="M4.6 11.4h9.8a4.6 4.6 0 0 1 0 9.2H8.4"/><path d="M8.2 7.2 4.4 11.4l3.8 4.2"/>', 1.8),
     chart: SVG('<path d="M4 19.4V9.6M10.7 19.4V4.6M17.3 19.4v-7M21.5 19.4h-19"/>', 1.9),
     check: SVG('<path d="M5 12.4l4.6 4.6L19 7.4"/>', 2.1)
@@ -462,19 +461,6 @@
   .wr-vp-b{position:absolute;left:14px;right:14px;bottom:16px;z-index:2;display:flex;align-items:flex-end;gap:10px;pointer-events:none}
   .wr-note{pointer-events:auto;max-width:52%;color:var(--fg4);font-size:11px;font-weight:500;line-height:15px}
   .wr-vp-b .sp{flex:1}
-  .wr-lights{position:absolute;top:56px;right:14px;z-index:3;width:252px;max-height:calc(100% - 132px);overflow:auto;
-    background:rgba(22,22,26,.95);border:1px solid var(--line3);border-radius:12px;padding:12px 14px 14px;
-    box-shadow:0 18px 44px rgba(0,0,0,.5);display:grid;gap:7px}
-  .wr-lights[hidden]{display:none}
-  .wr-lights .wr-lg{font-size:10px;font-weight:700;color:var(--fg2);margin-top:5px}
-  .wr-lights .wr-lg:first-child{margin-top:0}
-  .wr-lr{display:grid;grid-template-columns:70px 1fr 42px;align-items:center;gap:8px;font-size:10px;color:var(--fg2)}
-  .wr-lr output{font-family:var(--mono);font-size:10px;color:var(--fg);text-align:right}
-  .wr-lr input{width:100%;accent-color:var(--a1);height:14px;margin:0}
-  .wr-lf{display:flex;gap:8px;margin-top:6px}
-  .wr-lf button{flex:1;height:28px;border-radius:7px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line3);
-    color:var(--fg);font-size:10px;font-weight:600;cursor:pointer}
-  .wr-lf button:hover{background:#2a2a2a}
   .wr-frame{pointer-events:auto;display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 9px;border-radius:7px;
     background:var(--card);box-shadow:inset 0 0 0 1px var(--line3);color:var(--fg);font-size:11px;font-weight:500;line-height:15px;transition:.14s}
   .wr-frame:hover{box-shadow:inset 0 0 0 1px #4c5566}
@@ -649,34 +635,13 @@
     const a = az * Math.PI / 180, e = el * Math.PI / 180;
     return [Math.cos(e) * Math.sin(a), Math.sin(e), Math.cos(e) * Math.cos(a)];
   };
-  /* настройки света: ползунки панели «Свет» правят их, конфиг выгружается в JSON */
+  /* настройки света: подобраны пользователем и зашиты как дефолты */
   const LIGHT = {
-    exposure: 1, spec: 1, sky: 0.42, ground: 0.06,
-    keyAz: -33, keyEl: 34, keyInt: 4.5, sharp: 3.5,
-    fillAz: 56, fillEl: 17, fillInt: 1.8,
-    rimAz: -18, rimEl: 12, rimInt: 2.4
+    exposure: 1.1, spec: 1.54, sky: 0.37, ground: 0.18,
+    keyAz: -46, keyEl: 90, keyInt: 0.9, sharp: 4.4,
+    fillAz: 56, fillEl: 63, fillInt: 0.9,
+    rimAz: 14, rimEl: 12, rimInt: 1.7
   };
-  const LIGHT_DEFAULT = { ...LIGHT };
-  const LIGHT_SPEC = [
-    { head: true, key: 'General' },
-    { key: 'exposure', label: 'Exposure', min: 0.2, max: 3, step: 0.01 },
-    { key: 'spec', label: 'Specular', min: 0, max: 3, step: 0.01 },
-    { key: 'sky', label: 'Sky', min: 0, max: 1.5, step: 0.01 },
-    { key: 'ground', label: 'Ground', min: 0, max: 0.6, step: 0.01 },
-    { head: true, key: 'Key light' },
-    { key: 'keyAz', label: 'Azimuth', min: -180, max: 180, step: 1, deg: true },
-    { key: 'keyEl', label: 'Elevation', min: -10, max: 90, step: 1, deg: true },
-    { key: 'keyInt', label: 'Intensity', min: 0, max: 10, step: 0.1 },
-    { key: 'sharp', label: 'Sharpness', min: 1, max: 12, step: 0.1 },
-    { head: true, key: 'Fill light' },
-    { key: 'fillAz', label: 'Azimuth', min: -180, max: 180, step: 1, deg: true },
-    { key: 'fillEl', label: 'Elevation', min: -10, max: 90, step: 1, deg: true },
-    { key: 'fillInt', label: 'Intensity', min: 0, max: 6, step: 0.1 },
-    { head: true, key: 'Rim light' },
-    { key: 'rimAz', label: 'Azimuth', min: -180, max: 180, step: 1, deg: true },
-    { key: 'rimEl', label: 'Elevation', min: -10, max: 90, step: 1, deg: true },
-    { key: 'rimInt', label: 'Intensity', min: 0, max: 6, step: 0.1 }
-  ];
   let envCache = null;
   function buildEnv() {
     envCache = null;
@@ -822,11 +787,6 @@
     return t;
   }
 
-  const envHolders = [];
-  function lightUniforms(h) {
-    h.gl.uniform1f(h.loc.exposure, LIGHT.exposure);
-    h.gl.uniform1f(h.loc.specGain, LIGHT.spec);
-  }
   function envSet(gl, loc) {
     const e = buildEnv();
     const scale = gl.isWebGL2 ? 1 : 16;
@@ -839,23 +799,7 @@
     gl.activeTexture(gl.TEXTURE0);
     gl.uniform1i(loc.irr, 4); gl.uniform1i(loc.specA, 5); gl.uniform1i(loc.specB, 6);
     gl.uniform1f(loc.irrScale, scale); gl.uniform1f(loc.specScale, scale);
-    const h = { gl, loc, ir, sa, sb, scale };
-    envHolders.push(h);
-    lightUniforms(h);
-    return h;
-  }
-  function refreshEnv() {
-    const e = buildEnv();
-    for (const h of envHolders) {
-      h.gl.activeTexture(h.gl.TEXTURE4);
-      envFill(h.gl, h.ir, e.irr, e.iw, e.ih, h.scale);
-      h.gl.activeTexture(h.gl.TEXTURE5);
-      envFill(h.gl, h.sa, e.specA.data, e.specA.w, e.specA.h, h.scale);
-      h.gl.activeTexture(h.gl.TEXTURE6);
-      envFill(h.gl, h.sb, e.specB.data, e.specB.w, e.specB.h, h.scale);
-      h.gl.activeTexture(h.gl.TEXTURE0);
-      lightUniforms(h);
-    }
+    gl.uniform1f(loc.exposure, LIGHT.exposure); gl.uniform1f(loc.specGain, LIGHT.spec);
   }
 
   function makeGpuMesh(gl, mesh) {
@@ -1098,12 +1042,10 @@
         <canvas id="wr-gl"></canvas>
         <div class="wr-vp">
           <button class="wr-pill" id="wr-mat" aria-pressed="true"><span class="d"></span><span id="wr-mat-t">${tt('Textured view')}</span></button>
-          <button class="wr-pill" id="wr-lit" aria-pressed="false">${ICON.sun}<span>${tt('Light')}</span></button>
           <span class="sp"></span>
           <button class="wr-pill" id="wr-proj" aria-pressed="true">${ICON.grid}<span id="wr-proj-t">${tt('Perspective')}</span></button>
         </div>
         <div class="wr-giz" id="wr-giz"><canvas width="152" height="152"></canvas></div>
-        <div class="wr-lights" id="wr-lights" hidden></div>
         <div class="wr-vp-b">
           <span class="wr-note" id="wr-note"></span>
           <span class="sp"></span>
@@ -1751,74 +1693,6 @@
     $('wr-frame').addEventListener('click', frameAll);
     $('wr-cancel').addEventListener('click', () => close());
 
-    /* --- панель настройки света --- */
-    let lightTimer = null;
-    const lightRows = new Map();
-    const lightFmt = (s, v) => (s.deg ? Math.round(v) + '°' : String(Math.round(v * 100) / 100));
-    function buildLightPanel() {
-      const box = $('wr-lights');
-      box.textContent = '';
-      lightRows.clear();
-      for (const s of LIGHT_SPEC) {
-        if (s.head) {
-          const h = document.createElement('div');
-          h.className = 'wr-lg';
-          h.textContent = tt(s.key);
-          box.appendChild(h);
-          continue;
-        }
-        const row = document.createElement('label');
-        row.className = 'wr-lr';
-        const name = document.createElement('span');
-        name.textContent = tt(s.label);
-        const inp = document.createElement('input');
-        inp.type = 'range'; inp.min = s.min; inp.max = s.max; inp.step = s.step; inp.value = LIGHT[s.key];
-        const out = document.createElement('output');
-        out.textContent = lightFmt(s, LIGHT[s.key]);
-        inp.addEventListener('input', () => {
-          LIGHT[s.key] = parseFloat(inp.value);
-          out.textContent = lightFmt(s, LIGHT[s.key]);
-          scheduleLightRefresh(s.key);
-        });
-        row.append(name, inp, out);
-        box.appendChild(row);
-        lightRows.set(s.key, { inp, out, s });
-      }
-      const foot = document.createElement('div');
-      foot.className = 'wr-lf';
-      const reset = document.createElement('button');
-      reset.type = 'button';
-      reset.textContent = tt('Reset');
-      reset.addEventListener('click', () => {
-        Object.assign(LIGHT, LIGHT_DEFAULT);
-        for (const [k, r] of lightRows) { r.inp.value = LIGHT[k]; r.out.textContent = lightFmt(r.s, LIGHT[k]); }
-        scheduleLightRefresh('*');
-      });
-      const dl = document.createElement('button');
-      dl.type = 'button';
-      dl.textContent = tt('Download config');
-      dl.addEventListener('click', () => {
-        triggerDownload(new Blob([JSON.stringify({ app: 'CLIPER', type: 'light-config', version: 1, light: { ...LIGHT } }, null, 2)], { type: 'application/json' }), 'cliper-light.json');
-      });
-      foot.append(reset, dl);
-      box.appendChild(foot);
-    }
-    function scheduleLightRefresh(key) {
-      if (key === 'exposure' || key === 'spec') {
-        for (const h of envHolders) lightUniforms(h);
-        requestRender();
-        return;
-      }
-      clearTimeout(lightTimer);
-      lightTimer = setTimeout(() => { lightTimer = null; refreshEnv(); requestRender(); }, 90);
-    }
-    buildLightPanel();
-    $('wr-lit').addEventListener('click', () => {
-      const p = $('wr-lights');
-      p.hidden = !p.hidden;
-      $('wr-lit').setAttribute('aria-pressed', String(!p.hidden));
-    });
-
     function setMeta(text, kind) {
       const el = $('wr-meta');
       el.textContent = text;
@@ -2021,12 +1895,7 @@
     const onKey = (e) => {
       if (keyOwner !== onKey) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.key === 'Escape') {
-        e.preventDefault(); e.stopPropagation();
-        const lp = $('wr-lights');
-        if (lp && !lp.hidden) { lp.hidden = true; $('wr-lit').setAttribute('aria-pressed', 'false'); return; }
-        close(); return;
-      }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
       /* На кнопке или строке Enter/Space означают «нажать именно её» — не переспориваем браузер. */
       const ae = root.activeElement;
       if (ae && ae.id === 'wr-keys-btn' && (e.key === 'Enter' || e.code === 'Space')) { e.preventDefault(); toggleKeys(); e.stopImmediatePropagation(); return; }
